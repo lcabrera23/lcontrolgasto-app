@@ -77,6 +77,7 @@ internal fun CompromisoDetalleView.aDominio(hoy: LocalDate): CompromisoDetalle {
         descripcion = descripcion,
         categoriaId = categoriaId,
         categoria = categoriaNombre,
+        categoriaIcono = categoriaIcono,
         beneficiarioId = beneficiarioId,
         beneficiario = beneficiarioNombre,
         monto = monto,

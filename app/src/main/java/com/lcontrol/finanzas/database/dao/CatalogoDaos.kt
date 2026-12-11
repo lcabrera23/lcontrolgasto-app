@@ -21,6 +21,9 @@ interface CategoriaDao {
     @Query("SELECT COUNT(*) FROM categoria")
     suspend fun contar(): Int
 
+    @Query("SELECT * FROM categoria WHERE tipo = :tipo AND nombre = :nombre COLLATE NOCASE LIMIT 1")
+    suspend fun buscarPorNombre(tipo: TipoCategoria, nombre: String): CategoriaEntity?
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertar(categoria: CategoriaEntity): Long
 
@@ -51,6 +54,9 @@ interface BeneficiarioDao {
 
     @Query("SELECT * FROM beneficiario WHERE id = :id")
     suspend fun obtener(id: Long): BeneficiarioEntity?
+
+    @Query("SELECT * FROM beneficiario WHERE nombre = :nombre COLLATE NOCASE LIMIT 1")
+    suspend fun buscarPorNombre(nombre: String): BeneficiarioEntity?
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertar(beneficiario: BeneficiarioEntity): Long

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "385c2b6b46926e0a3e198f555be3b3ba",
+    "identityHash": "be8499cb9f8a6380d139fee30fecd133",
     "entities": [
       {
         "tableName": "categoria",
@@ -169,7 +169,7 @@
       },
       {
         "tableName": "ingreso_recurrente",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `uuid` TEXT NOT NULL, `descripcion` TEXT NOT NULL, `categoriaId` INTEGER NOT NULL, `origen` TEXT, `montoCentavos` INTEGER NOT NULL, `frecuencia` TEXT NOT NULL, `dia1` INTEGER NOT NULL, `dia2` INTEGER, `mesAnual` INTEGER, `fechaInicio` INTEGER NOT NULL, `fechaFin` INTEGER, `estado` TEXT NOT NULL, `observaciones` TEXT, `creadoEn` INTEGER NOT NULL, `actualizadoEn` INTEGER NOT NULL, FOREIGN KEY(`categoriaId`) REFERENCES `categoria`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `uuid` TEXT NOT NULL, `descripcion` TEXT NOT NULL, `categoriaId` INTEGER NOT NULL, `origen` TEXT, `montoCentavos` INTEGER NOT NULL, `frecuencia` TEXT NOT NULL, `dia1` INTEGER NOT NULL, `dia2` INTEGER, `mesAnual` INTEGER, `fechaInicio` INTEGER NOT NULL, `fechaFin` INTEGER, `estado` TEXT NOT NULL, `observaciones` TEXT, `generarDesde` INTEGER, `creadoEn` INTEGER NOT NULL, `actualizadoEn` INTEGER NOT NULL, FOREIGN KEY(`categoriaId`) REFERENCES `categoria`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
         "fields": [
           {
             "fieldPath": "id",
@@ -249,6 +249,11 @@
             "fieldPath": "observaciones",
             "columnName": "observaciones",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "generarDesde",
+            "columnName": "generarDesde",
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "creadoEn",
@@ -468,7 +473,7 @@
       },
       {
         "tableName": "gasto_recurrente",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `uuid` TEXT NOT NULL, `nombre` TEXT NOT NULL, `categoriaId` INTEGER NOT NULL, `beneficiarioId` INTEGER, `montoEsperadoCentavos` INTEGER NOT NULL, `tipoMonto` TEXT NOT NULL, `frecuencia` TEXT NOT NULL, `dia1` INTEGER NOT NULL, `dia2` INTEGER, `mesAnual` INTEGER, `fechaInicio` INTEGER NOT NULL, `fechaFin` INTEGER, `estado` TEXT NOT NULL, `observaciones` TEXT, `creadoEn` INTEGER NOT NULL, `actualizadoEn` INTEGER NOT NULL, FOREIGN KEY(`categoriaId`) REFERENCES `categoria`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`beneficiarioId`) REFERENCES `beneficiario`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `uuid` TEXT NOT NULL, `nombre` TEXT NOT NULL, `categoriaId` INTEGER NOT NULL, `beneficiarioId` INTEGER, `montoEsperadoCentavos` INTEGER NOT NULL, `tipoMonto` TEXT NOT NULL, `frecuencia` TEXT NOT NULL, `dia1` INTEGER NOT NULL, `dia2` INTEGER, `mesAnual` INTEGER, `fechaInicio` INTEGER NOT NULL, `fechaFin` INTEGER, `estado` TEXT NOT NULL, `observaciones` TEXT, `generarDesde` INTEGER, `creadoEn` INTEGER NOT NULL, `actualizadoEn` INTEGER NOT NULL, FOREIGN KEY(`categoriaId`) REFERENCES `categoria`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`beneficiarioId`) REFERENCES `beneficiario`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
         "fields": [
           {
             "fieldPath": "id",
@@ -556,6 +561,11 @@
             "affinity": "TEXT"
           },
           {
+            "fieldPath": "generarDesde",
+            "columnName": "generarDesde",
+            "affinity": "INTEGER"
+          },
+          {
             "fieldPath": "creadoEn",
             "columnName": "creadoEn",
             "affinity": "INTEGER",
@@ -630,7 +640,7 @@
       },
       {
         "tableName": "prestamo",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `uuid` TEXT NOT NULL, `beneficiarioId` INTEGER NOT NULL, `categoriaId` INTEGER NOT NULL, `descripcion` TEXT NOT NULL, `montoInicialCentavos` INTEGER, `fechaPrestamo` INTEGER NOT NULL, `cuotaCentavos` INTEGER NOT NULL, `frecuencia` TEXT NOT NULL, `dia1` INTEGER NOT NULL, `dia2` INTEGER, `fechaPrimerVencimiento` INTEGER NOT NULL, `fechaFin` INTEGER, `estado` TEXT NOT NULL, `observaciones` TEXT, `creadoEn` INTEGER NOT NULL, `actualizadoEn` INTEGER NOT NULL, FOREIGN KEY(`beneficiarioId`) REFERENCES `beneficiario`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`categoriaId`) REFERENCES `categoria`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `uuid` TEXT NOT NULL, `beneficiarioId` INTEGER NOT NULL, `categoriaId` INTEGER NOT NULL, `descripcion` TEXT NOT NULL, `montoInicialCentavos` INTEGER, `fechaPrestamo` INTEGER NOT NULL, `cuotaCentavos` INTEGER NOT NULL, `frecuencia` TEXT NOT NULL, `dia1` INTEGER NOT NULL, `dia2` INTEGER, `fechaPrimerVencimiento` INTEGER NOT NULL, `fechaFin` INTEGER, `estado` TEXT NOT NULL, `observaciones` TEXT, `generarDesde` INTEGER, `creadoEn` INTEGER NOT NULL, `actualizadoEn` INTEGER NOT NULL, FOREIGN KEY(`beneficiarioId`) REFERENCES `beneficiario`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`categoriaId`) REFERENCES `categoria`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
         "fields": [
           {
             "fieldPath": "id",
@@ -717,6 +727,11 @@
             "fieldPath": "observaciones",
             "columnName": "observaciones",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "generarDesde",
+            "columnName": "generarDesde",
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "creadoEn",
@@ -1121,12 +1136,12 @@
     "views": [
       {
         "viewName": "v_compromiso_detalle",
-        "createSql": "CREATE VIEW `${VIEW_NAME}` AS SELECT c.id, c.uuid, c.descripcion, c.categoriaId, cat.nombre AS categoriaNombre,\n               c.beneficiarioId, b.nombre AS beneficiarioNombre, c.montoCentavos,\n               COALESCE((SELECT SUM(p.montoCentavos) FROM pago p WHERE p.compromisoId = c.id), 0) AS pagadoCentavos,\n               (SELECT COUNT(*) FROM pago p WHERE p.compromisoId = c.id) AS cantidadPagos,\n               c.fechaRegistro, c.fechaVencimiento, c.origen, c.tipoGasto,\n               c.gastoRecurrenteId, c.prestamoId, c.observaciones, c.anulado\n        FROM compromiso c\n        INNER JOIN categoria cat ON cat.id = c.categoriaId\n        LEFT JOIN beneficiario b ON b.id = c.beneficiarioId"
+        "createSql": "CREATE VIEW `${VIEW_NAME}` AS SELECT c.id, c.uuid, c.descripcion, c.categoriaId, cat.nombre AS categoriaNombre, cat.icono AS categoriaIcono,\n               c.beneficiarioId, b.nombre AS beneficiarioNombre, c.montoCentavos,\n               COALESCE((SELECT SUM(p.montoCentavos) FROM pago p WHERE p.compromisoId = c.id), 0) AS pagadoCentavos,\n               (SELECT COUNT(*) FROM pago p WHERE p.compromisoId = c.id) AS cantidadPagos,\n               c.fechaRegistro, c.fechaVencimiento, c.origen, c.tipoGasto,\n               c.gastoRecurrenteId, c.prestamoId, c.observaciones, c.anulado\n        FROM compromiso c\n        INNER JOIN categoria cat ON cat.id = c.categoriaId\n        LEFT JOIN beneficiario b ON b.id = c.beneficiarioId"
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '385c2b6b46926e0a3e198f555be3b3ba')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'be8499cb9f8a6380d139fee30fecd133')"
     ]
   }
 }

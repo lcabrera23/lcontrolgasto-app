@@ -2,6 +2,7 @@ package com.lcontrol.finanzas
 
 import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -15,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.lcontrol.finanzas.domain.model.ModoTema
 import com.lcontrol.finanzas.domain.repository.PreferenciasRepositorio
+import com.lcontrol.finanzas.domain.usecase.GenerarRecurrentesUseCase
 import com.lcontrol.finanzas.navigation.LControlRaiz
 import com.lcontrol.finanzas.presentation.theme.LControlTheme
 import com.lcontrol.finanzas.presentation.theme.esOscuro
@@ -23,6 +25,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -58,7 +61,16 @@ class MainActivity : ComponentActivity() {
 }
 
 @HiltViewModel
-class MainViewModel @Inject constructor(preferencias: PreferenciasRepositorio) : ViewModel() {
+class MainViewModel @Inject constructor(
+    preferencias: PreferenciasRepositorio,
+    generarRecurrentes: GenerarRecurrentesUseCase,
+) : ViewModel() {
     val modoTema: StateFlow<ModoTema> = preferencias.modoTema
         .stateIn(viewModelScope, SharingStarted.Eagerly, ModoTema.SISTEMA)
+
+    init {
+        viewModelScope.launch {
+            runCatching { generarRecurrentes() }.onFailure { Log.e("LControl", "Error generando recurrentes", it) }
+        }
+    }
 }

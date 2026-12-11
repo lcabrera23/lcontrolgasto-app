@@ -9,6 +9,7 @@ data class CompromisoDetalle(
     val descripcion: String,
     val categoriaId: Long,
     val categoria: String,
+    val categoriaIcono: String? = null,
     val beneficiarioId: Long?,
     val beneficiario: String?,
     val monto: Dinero,

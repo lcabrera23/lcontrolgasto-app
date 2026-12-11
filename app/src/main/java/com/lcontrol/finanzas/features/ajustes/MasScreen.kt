@@ -50,12 +50,18 @@ private data class Opcion(
 )
 
 @Composable
-fun MasScreen(onAbrirApariencia: () -> Unit) {
+fun MasScreen(
+    onAbrirApariencia: () -> Unit,
+    onAbrirCategorias: () -> Unit,
+    onAbrirBeneficiarios: () -> Unit,
+    onAbrirIngresosRecurrentes: () -> Unit,
+) {
     val grupos = listOf(
         "Administración" to listOf(
             Opcion("Gastos fijos", "Compromisos que se repiten", Icons.Rounded.EventRepeat, { LControlTheme.colores.gasto }, null),
-            Opcion("Categorías", "Clasifica ingresos y gastos", Icons.Rounded.Category, { LControlTheme.colores.informacion }, null),
-            Opcion("Beneficiarios", "Personas y entidades a las que pagas", Icons.Rounded.People, { LControlTheme.colores.prestamo }, null),
+            Opcion("Ingresos recurrentes", "Sueldo y entradas fijas", Icons.Rounded.EventRepeat, { LControlTheme.colores.ingreso }, onAbrirIngresosRecurrentes),
+            Opcion("Categorías", "Clasifica ingresos y gastos", Icons.Rounded.Category, { LControlTheme.colores.informacion }, onAbrirCategorias),
+            Opcion("Beneficiarios", "Personas y entidades a las que pagas", Icons.Rounded.People, { LControlTheme.colores.prestamo }, onAbrirBeneficiarios),
         ),
         "Configuración" to listOf(
             Opcion("Apariencia", "Tema claro, oscuro o del sistema", Icons.Rounded.Palette, { LControlTheme.colores.ingreso }, onAbrirApariencia),

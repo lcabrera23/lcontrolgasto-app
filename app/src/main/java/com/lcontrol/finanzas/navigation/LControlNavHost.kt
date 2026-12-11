@@ -1,17 +1,27 @@
 package com.lcontrol.finanzas.navigation
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -23,29 +33,92 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.lcontrol.finanzas.features.ajustes.AparienciaScreen
 import com.lcontrol.finanzas.features.ajustes.MasScreen
+import com.lcontrol.finanzas.features.catalogos.BeneficiariosScreen
+import com.lcontrol.finanzas.features.catalogos.CategoriasScreen
 import com.lcontrol.finanzas.features.dashboard.DashboardScreen
+import com.lcontrol.finanzas.features.gastos.FormGastoScreen
+import com.lcontrol.finanzas.features.ingresos.FormIngresoRecurrenteScreen
+import com.lcontrol.finanzas.features.ingresos.FormIngresoScreen
+import com.lcontrol.finanzas.features.ingresos.IngresosRecurrentesScreen
 import com.lcontrol.finanzas.features.movimientos.MovimientosScreen
 import com.lcontrol.finanzas.features.prestamos.PrestamosScreen
 import com.lcontrol.finanzas.features.reportes.ReportesScreen
 import com.lcontrol.finanzas.presentation.theme.LControlTheme
+import kotlinx.coroutines.launch
 
 @Composable
 fun LControlRaiz() {
     val nav = rememberNavController()
+    val snackbar = remember { SnackbarHostState() }
+    val alcance = rememberCoroutineScope()
+    val entrada by nav.currentBackStackEntryAsState()
+    // Los formularios y pantallas de detalle ocupan toda la pantalla, sin barra inferior.
+    val mostrarBarra = entrada?.destination?.let(::esDestinoConBarra) ?: true
+
+    /** Vuelve atrás y, si hay mensaje (guardado, eliminado…), lo muestra en la pantalla anterior. */
+    fun terminar(mensaje: String?) {
+        nav.popBackStack()
+        if (mensaje != null) alcance.launch { snackbar.showSnackbar(mensaje) }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = { BarraInferior(nav) },
+        bottomBar = { if (mostrarBarra) BarraInferior(nav) },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { relleno ->
-        NavHost(nav, startDestination = RutaInicio, modifier = Modifier.padding(relleno)) {
-            composable<RutaInicio> { DashboardScreen() }
-            composable<RutaMovimientos> { MovimientosScreen() }
+        NavHost(nav, startDestination = RutaInicio, modifier = Modifier.padding(relleno).consumeWindowInsets(relleno)) {
+            composable<RutaInicio> {
+                DashboardScreen(
+                    onVerMovimientos = { navegarPestana(nav, RutaMovimientos) },
+                    onAbrirGasto = { nav.navigate(RutaFormGasto(it)) },
+                )
+            }
+            composable<RutaMovimientos> {
+                MovimientosScreen(
+                    onNuevoGasto = { nav.navigate(RutaFormGasto()) },
+                    onAbrirGasto = { nav.navigate(RutaFormGasto(it)) },
+                    onNuevoIngreso = { nav.navigate(RutaFormIngreso()) },
+                    onAbrirIngreso = { nav.navigate(RutaFormIngreso(it)) },
+                    onAbrirRecurrentes = { nav.navigate(RutaIngresosRecurrentes) },
+                )
+            }
             composable<RutaPrestamos> { PrestamosScreen() }
             composable<RutaReportes> { ReportesScreen() }
             navigation<GrafoMas>(startDestination = RutaMas) {
-                composable<RutaMas> { MasScreen(onAbrirApariencia = { nav.navigate(RutaApariencia) }) }
+                composable<RutaMas> {
+                    MasScreen(
+                        onAbrirApariencia = { nav.navigate(RutaApariencia) },
+                        onAbrirCategorias = { nav.navigate(RutaCategorias) },
+                        onAbrirBeneficiarios = { nav.navigate(RutaBeneficiarios) },
+                        onAbrirIngresosRecurrentes = { nav.navigate(RutaIngresosRecurrentes) },
+                    )
+                }
                 composable<RutaApariencia> { AparienciaScreen(onAtras = { nav.popBackStack() }) }
+                composable<RutaCategorias> { CategoriasScreen(onAtras = { nav.popBackStack() }) }
+                composable<RutaBeneficiarios> { BeneficiariosScreen(onAtras = { nav.popBackStack() }) }
             }
+            composable<RutaFormGasto> { FormGastoScreen(onTerminar = ::terminar) }
+            composable<RutaFormIngreso> { FormIngresoScreen(onTerminar = ::terminar) }
+            composable<RutaIngresosRecurrentes> {
+                IngresosRecurrentesScreen(
+                    onAtras = { nav.popBackStack() },
+                    onNuevo = { nav.navigate(RutaFormIngresoRecurrente()) },
+                    onAbrir = { nav.navigate(RutaFormIngresoRecurrente(it)) },
+                )
+            }
+            composable<RutaFormIngresoRecurrente> { FormIngresoRecurrenteScreen(onTerminar = ::terminar) }
         }
+    }
+}
+
+private fun esDestinoConBarra(destino: NavDestination): Boolean =
+    DestinoPrincipal.entries.any { d -> destino.hierarchy.any { it.hasRoute(d.ruta::class) } }
+
+private fun navegarPestana(nav: NavHostController, ruta: Any) {
+    nav.navigate(ruta) {
+        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }
 
@@ -58,15 +131,17 @@ private fun BarraInferior(nav: NavHostController) {
             val seleccionado = destino?.hierarchy?.any { it.hasRoute(item.ruta::class) } == true
             NavigationBarItem(
                 selected = seleccionado,
-                onClick = {
-                    nav.navigate(item.ruta) {
-                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
+                onClick = { navegarPestana(nav, item.ruta) },
                 icon = { Icon(item.icono, contentDescription = null) },
-                label = { Text(item.etiqueta) },
+                // Con fuentes grandes del sistema "Movimientos" no cabe: se reduce en vez de partirse.
+                label = {
+                    BasicText(
+                        item.etiqueta,
+                        style = LocalTextStyle.current.copy(color = LocalContentColor.current),
+                        maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = LocalTextStyle.current.fontSize),
+                    )
+                },
                 colors = NavigationBarItemDefaults.colors(
                     // En claro el verde puro no alcanza contraste sobre blanco: icono verde oscuro y texto azul marino
                     selectedIconColor = if (LControlTheme.esOscuro) LControlTheme.colores.marca else LControlTheme.colores.marcaOscura,
@@ -79,5 +154,3 @@ private fun BarraInferior(nav: NavHostController) {
         }
     }
 }
-
-

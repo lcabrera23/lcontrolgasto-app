@@ -143,6 +143,7 @@ fun FilaMovimiento(
     estado: EstadoCompromiso? = null,
     colorMonto: Color = MaterialTheme.colorScheme.onSurface,
     onClick: (() -> Unit)? = null,
+    etiqueta: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -166,6 +167,10 @@ fun FilaMovimiento(
             if (estado != null) {
                 Spacer(Modifier.height(Espaciado.xxs))
                 ChipEstado(estado)
+            }
+            if (etiqueta != null) {
+                Spacer(Modifier.height(Espaciado.xxs))
+                etiqueta()
             }
         }
     }

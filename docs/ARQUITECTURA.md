@@ -116,6 +116,8 @@ Gate de bloqueo (PIN/biometría) antes del NavHost cuando está activo. Detalles
 
 **Pagos**: monto > 0; fecha ≤ hoy; **no se permite pago > saldo**. Si es gasto VARIABLE (p. ej. Luz) la UI ofrece explícitamente "Actualizar el monto de este compromiso a X" (solo ese período) y luego registra el pago, todo en una `@Transaction`. No se puede reducir el monto de un compromiso por debajo de lo pagado. Pagos se editan/anulan, nunca se borran al editar el compromiso.
 
+**Eliminar**: un compromiso sin pagos y no generado se borra; si tiene pagos o lo generó una plantilla/préstamo se **anula** (`anulado = 1`): sale de listados y balances, sus pagos quedan en el historial pero tampoco cuentan en "pagos realizados", y no se vuelve a generar. Un ingreso generado que se elimina queda como `OMITIDO` ("No recibido") por la misma razón. Categorías y beneficiarios en uso solo se desactivan.
+
 **Generación recurrente** (`GenerarCompromisosUseCase`, idempotente): para cada plantilla ACTIVA, calcula fechas de vencimiento desde `max(fechaInicio, última generada)` hasta `fin del mes siguiente` (o `fechaFin`), e inserta con `INSERT OR IGNORE` contra `claveGeneracion` (`R:{plantillaId}:{fecha}`, `P:{prestamoId}:{fecha}`, `I:{plantillaId}:{fecha}`; NULL en registros manuales) → sin duplicados aunque se abra la app N veces. Se ejecuta al abrir la app, al guardar una plantilla y en el worker diario. Fechas:
 - MENSUAL: día `dia1`, recortado al último día del mes (31 → 28/29 feb, bisiestos vía `YearMonth.lengthOfMonth()`).
 - QUINCENAL: `dia1` y `dia2` del mes (por defecto 15 y último día).

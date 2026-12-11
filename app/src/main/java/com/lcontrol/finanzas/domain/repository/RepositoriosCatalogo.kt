@@ -1,0 +1,62 @@
+package com.lcontrol.finanzas.domain.repository
+
+import com.lcontrol.finanzas.domain.model.Beneficiario
+import com.lcontrol.finanzas.domain.model.BorradorGasto
+import com.lcontrol.finanzas.domain.model.BorradorIngreso
+import com.lcontrol.finanzas.domain.model.BorradorIngresoRecurrente
+import com.lcontrol.finanzas.domain.model.Categoria
+import com.lcontrol.finanzas.domain.model.CompromisoDetalle
+import com.lcontrol.finanzas.domain.model.EstadoPlantilla
+import com.lcontrol.finanzas.domain.model.Ingreso
+import com.lcontrol.finanzas.domain.model.IngresoRecurrente
+import com.lcontrol.finanzas.domain.model.TipoCategoria
+import com.lcontrol.finanzas.core.dinero.Dinero
+import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
+import java.time.YearMonth
+
+/** Resultado de eliminar algo que puede estar referenciado por el historial. */
+enum class ResultadoEliminacion { ELIMINADO, DESACTIVADO }
+
+interface CategoriaRepositorio {
+    fun observar(tipo: TipoCategoria, incluirInactivas: Boolean = false): Flow<List<Categoria>>
+    suspend fun obtener(id: Long): Categoria?
+    /** Crea o actualiza; lanza ErrorNegocio si el nombre está vacío o duplicado. */
+    suspend fun guardar(id: Long, nombre: String, tipo: TipoCategoria, icono: String?, activa: Boolean): Long
+    /** Si está en uso solo se desactiva, para no romper el historial. */
+    suspend fun eliminar(id: Long): ResultadoEliminacion
+    /** Crea las categorías por defecto la primera vez que se abre la app. */
+    suspend fun sembrarSiVacio()
+}
+
+interface BeneficiarioRepositorio {
+    fun observar(incluirInactivos: Boolean = false): Flow<List<Beneficiario>>
+    suspend fun obtener(id: Long): Beneficiario?
+    suspend fun guardar(id: Long, nombre: String, telefono: String?, notas: String?, activo: Boolean): Long
+    suspend fun eliminar(id: Long): ResultadoEliminacion
+}
+
+interface IngresoRepositorio {
+    fun observarDelMes(mes: YearMonth): Flow<List<Ingreso>>
+    suspend fun obtener(id: Long): Ingreso?
+    suspend fun guardar(borrador: BorradorIngreso): Long
+    /** Confirma un ingreso ESPERADO como RECIBIDO, permitiendo ajustar monto y fecha. */
+    suspend fun confirmarRecibido(id: Long, monto: Dinero, fecha: LocalDate)
+    suspend fun eliminar(id: Long)
+
+    fun observarRecurrentes(): Flow<List<IngresoRecurrente>>
+    suspend fun obtenerRecurrente(id: Long): IngresoRecurrente?
+    suspend fun guardarRecurrente(borrador: BorradorIngresoRecurrente): Long
+    suspend fun cambiarEstadoRecurrente(id: Long, estado: EstadoPlantilla)
+    /** Genera los ingresos esperados pendientes de todas las plantillas activas (idempotente). */
+    suspend fun generarEsperados(): Int
+}
+
+interface GastoRepositorio {
+    fun observarDelMes(mes: YearMonth): Flow<List<CompromisoDetalle>>
+    suspend fun obtenerBorrador(id: Long): BorradorGasto?
+    /** Alta o edición. En alta con pagadoAhora crea compromiso + pago en una sola transacción. */
+    suspend fun guardar(borrador: BorradorGasto): Long
+    /** Sin pagos se elimina; con pagos se anula y el historial se conserva. */
+    suspend fun eliminar(id: Long): ResultadoEliminacion
+}

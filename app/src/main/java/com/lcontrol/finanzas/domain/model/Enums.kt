@@ -32,6 +32,9 @@ enum class TipoIngreso(val etiqueta: String) {
 enum class EstadoIngreso(val etiqueta: String) {
     ESPERADO("Esperado"),
     RECIBIDO("Recibido"),
+
+    /** Ingreso generado que no se recibió en ese período: se conserva para no volver a generarlo. */
+    OMITIDO("No recibido"),
 }
 
 /** De dónde nace un compromiso de pago. */

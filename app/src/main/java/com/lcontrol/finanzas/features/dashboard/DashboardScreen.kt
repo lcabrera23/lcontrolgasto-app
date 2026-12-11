@@ -41,7 +41,7 @@ import com.lcontrol.finanzas.domain.model.CompromisoDetalle
 import com.lcontrol.finanzas.domain.model.OrigenCompromiso
 import com.lcontrol.finanzas.presentation.components.BarraProgreso
 import com.lcontrol.finanzas.presentation.components.EncabezadoSeccion
-import com.lcontrol.finanzas.presentation.components.FilaMovimiento
+import com.lcontrol.finanzas.presentation.components.FilaCompromiso
 import com.lcontrol.finanzas.presentation.components.LogoLControl
 import com.lcontrol.finanzas.presentation.components.SelectorMes
 import com.lcontrol.finanzas.presentation.components.TarjetaBalance
@@ -54,7 +54,11 @@ import com.lcontrol.finanzas.presentation.theme.LControlTheme
 private const val MAX_COMPROMISOS_INICIO = 6
 
 @Composable
-fun DashboardScreen(viewModel: DashboardViewModel = hiltViewModel()) {
+fun DashboardScreen(
+    onVerMovimientos: () -> Unit,
+    onAbrirGasto: (Long) -> Unit,
+    viewModel: DashboardViewModel = hiltViewModel(),
+) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val oscuro = LControlTheme.esOscuro
     val resumen = estado.resumen
@@ -87,7 +91,7 @@ fun DashboardScreen(viewModel: DashboardViewModel = hiltViewModel()) {
                 ) {
                     Spacer(Modifier.height(Espaciado.xs))
                     Text(
-                        "Balance real ${resumen.balanceReal.formatear()}  ·  Comprometido ${resumen.compromisosPendientes.formatear()}",
+                        "Balance real ${resumen.balanceReal.formatear()}\nComprometido ${resumen.compromisosPendientes.formatear()}",
                         style = MaterialTheme.typography.labelMedium,
                         color = LControlTheme.colores.sobreMarca,
                     )
@@ -100,7 +104,7 @@ fun DashboardScreen(viewModel: DashboardViewModel = hiltViewModel()) {
         if (estado.cargando) return@LazyColumn
 
         item {
-            EncabezadoSeccion("Compromisos del mes", accion = if (estado.compromisos.isNotEmpty()) "Ver todos" else null)
+            EncabezadoSeccion("Compromisos del mes", accion = if (estado.compromisos.isNotEmpty()) "Ver todos" else null, onAccion = onVerMovimientos)
         }
         if (estado.compromisos.isEmpty()) {
             item {
@@ -118,7 +122,7 @@ fun DashboardScreen(viewModel: DashboardViewModel = hiltViewModel()) {
                 TarjetaLControl(Modifier.fillMaxWidth(), relleno = Espaciado.s) {
                     val visibles = estado.compromisos.take(MAX_COMPROMISOS_INICIO)
                     visibles.forEachIndexed { i, c ->
-                        FilaCompromiso(c)
+                        FilaCompromiso(c, onClick = { onAbrirGasto(c.id) })
                         if (i < visibles.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
@@ -175,20 +179,3 @@ private fun LineaImporte(etiqueta: String, monto: Dinero, color: Color = Materia
     }
 }
 
-@Composable
-private fun FilaCompromiso(c: CompromisoDetalle) {
-    val colores = LControlTheme.colores
-    val (icono, color) = when (c.origen) {
-        OrigenCompromiso.CUOTA_PRESTAMO, OrigenCompromiso.ABONO_PRESTAMO -> Icons.Rounded.Handshake to colores.prestamo
-        OrigenCompromiso.RECURRENTE -> Icons.Rounded.EventRepeat to colores.gasto
-        OrigenCompromiso.UNICO -> Icons.AutoMirrored.Rounded.ReceiptLong to colores.gasto
-    }
-    FilaMovimiento(
-        icono = icono,
-        color = color,
-        titulo = c.descripcion,
-        subtitulo = "Vence: ${c.fechaVencimiento.formatoCorto()}" + (c.beneficiario?.let { " · $it" } ?: ""),
-        monto = c.monto,
-        estado = c.estado,
-    )
-}

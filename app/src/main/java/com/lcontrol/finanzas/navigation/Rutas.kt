@@ -19,6 +19,14 @@ import kotlinx.serialization.Serializable
 /** Subgrafo de "Más": sus pantallas internas mantienen seleccionada la pestaña. */
 @Serializable data object GrafoMas
 @Serializable data object RutaApariencia
+@Serializable data object RutaCategorias
+@Serializable data object RutaBeneficiarios
+
+// Pantallas de detalle y formularios (sin barra inferior). id = 0 significa alta.
+@Serializable data class RutaFormGasto(val id: Long = 0)
+@Serializable data class RutaFormIngreso(val id: Long = 0)
+@Serializable data object RutaIngresosRecurrentes
+@Serializable data class RutaFormIngresoRecurrente(val id: Long = 0)
 
 /** Destinos de la barra de navegación inferior. */
 enum class DestinoPrincipal(val ruta: Any, val etiqueta: String, val icono: ImageVector) {

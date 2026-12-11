@@ -9,7 +9,7 @@ import java.time.LocalDate
 @DatabaseView(
     viewName = "v_compromiso_detalle",
     value = """
-        SELECT c.id, c.uuid, c.descripcion, c.categoriaId, cat.nombre AS categoriaNombre,
+        SELECT c.id, c.uuid, c.descripcion, c.categoriaId, cat.nombre AS categoriaNombre, cat.icono AS categoriaIcono,
                c.beneficiarioId, b.nombre AS beneficiarioNombre, c.montoCentavos,
                COALESCE((SELECT SUM(p.montoCentavos) FROM pago p WHERE p.compromisoId = c.id), 0) AS pagadoCentavos,
                (SELECT COUNT(*) FROM pago p WHERE p.compromisoId = c.id) AS cantidadPagos,
@@ -26,6 +26,7 @@ data class CompromisoDetalleView(
     val descripcion: String,
     val categoriaId: Long,
     val categoriaNombre: String,
+    val categoriaIcono: String?,
     val beneficiarioId: Long?,
     val beneficiarioNombre: String?,
     val montoCentavos: Long,

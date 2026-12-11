@@ -34,6 +34,8 @@ data class IngresoRecurrenteEntity(
     val fechaFin: LocalDate? = null,
     val estado: EstadoPlantilla = EstadoPlantilla.ACTIVO,
     val observaciones: String? = null,
+    /** Al reactivar se fija en "hoy" para no generar los períodos en pausa. */
+    val generarDesde: LocalDate? = null,
     val creadoEn: Long,
     val actualizadoEn: Long,
 )

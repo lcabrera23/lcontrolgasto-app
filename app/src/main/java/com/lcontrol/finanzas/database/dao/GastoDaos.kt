@@ -51,6 +51,9 @@ interface CompromisoDao {
     @Update
     suspend fun actualizar(compromiso: CompromisoEntity)
 
+    @Query("DELETE FROM compromiso WHERE id = :id")
+    suspend fun eliminar(id: Long)
+
     @Query("SELECT MAX(fechaVencimiento) FROM compromiso WHERE gastoRecurrenteId = :plantillaId")
     suspend fun ultimaFechaRecurrente(plantillaId: Long): LocalDate?
 
@@ -78,10 +81,19 @@ interface PagoDao {
     @Query("SELECT COALESCE(SUM(montoCentavos), 0) FROM pago WHERE compromisoId = :compromisoId")
     suspend fun totalPagado(compromisoId: Long): Long
 
-    @Query("SELECT COALESCE(SUM(montoCentavos), 0) FROM pago WHERE fecha BETWEEN :desde AND :hasta")
+    // Los pagos de un compromiso anulado se conservan en el historial pero no cuentan en balances.
+    @Query(
+        """SELECT COALESCE(SUM(p.montoCentavos), 0) FROM pago p
+           INNER JOIN compromiso c ON c.id = p.compromisoId
+           WHERE c.anulado = 0 AND p.fecha BETWEEN :desde AND :hasta""",
+    )
     fun observarTotalEntre(desde: LocalDate, hasta: LocalDate): Flow<Long>
 
-    @Query("SELECT COALESCE(SUM(montoCentavos), 0) FROM pago WHERE fecha <= :hasta")
+    @Query(
+        """SELECT COALESCE(SUM(p.montoCentavos), 0) FROM pago p
+           INNER JOIN compromiso c ON c.id = p.compromisoId
+           WHERE c.anulado = 0 AND p.fecha <= :hasta""",
+    )
     fun observarTotalHasta(hasta: LocalDate): Flow<Long>
 
     @Query(

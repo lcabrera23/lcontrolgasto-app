@@ -42,6 +42,8 @@ data class GastoRecurrenteEntity(
     val fechaFin: LocalDate? = null,
     val estado: EstadoPlantilla = EstadoPlantilla.ACTIVO,
     val observaciones: String? = null,
+    /** Al reactivar se fija en "hoy" para no generar los períodos en pausa. */
+    val generarDesde: LocalDate? = null,
     val creadoEn: Long,
     val actualizadoEn: Long,
 )
@@ -72,6 +74,8 @@ data class PrestamoEntity(
     val fechaFin: LocalDate? = null,
     val estado: EstadoPrestamo = EstadoPrestamo.ACTIVO,
     val observaciones: String? = null,
+    /** Al reactivar se fija en "hoy" para no generar los períodos en pausa. */
+    val generarDesde: LocalDate? = null,
     val creadoEn: Long,
     val actualizadoEn: Long,
 )

@@ -3,6 +3,10 @@ package com.lcontrol.finanzas.data.repository
 import com.lcontrol.finanzas.core.fecha.Reloj
 import com.lcontrol.finanzas.core.fecha.RelojSistema
 import com.lcontrol.finanzas.data.preferences.PreferenciasDataStore
+import com.lcontrol.finanzas.domain.repository.BeneficiarioRepositorio
+import com.lcontrol.finanzas.domain.repository.CategoriaRepositorio
+import com.lcontrol.finanzas.domain.repository.GastoRepositorio
+import com.lcontrol.finanzas.domain.repository.IngresoRepositorio
 import com.lcontrol.finanzas.domain.repository.PreferenciasRepositorio
 import com.lcontrol.finanzas.domain.repository.ResumenRepositorio
 import dagger.Binds
@@ -16,4 +20,8 @@ abstract class RepositorioModule {
     @Binds abstract fun reloj(impl: RelojSistema): Reloj
     @Binds abstract fun preferencias(impl: PreferenciasDataStore): PreferenciasRepositorio
     @Binds abstract fun resumen(impl: ResumenRepositorioImpl): ResumenRepositorio
+    @Binds abstract fun categorias(impl: CategoriaRepositorioImpl): CategoriaRepositorio
+    @Binds abstract fun beneficiarios(impl: BeneficiarioRepositorioImpl): BeneficiarioRepositorio
+    @Binds abstract fun ingresos(impl: IngresoRepositorioImpl): IngresoRepositorio
+    @Binds abstract fun gastos(impl: GastoRepositorioImpl): GastoRepositorio
 }
