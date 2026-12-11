@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.fragment.app.FragmentActivity
@@ -58,7 +59,9 @@ class MainActivity : FragmentActivity() {
             BarrasDelSistema(modo.esOscuro())
             OcultarPantalla(seguridad?.ocultarPantalla == true)
             LControlTheme(modoTema = modo) {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                // Surface (no Box) para que todo texto sin color explícito use onBackground y se lea en claro y en oscuro.
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Box(Modifier.fillMaxSize()) {
                     val libre = bloqueo == EstadoBloqueo.LIBRE
                     // Debajo del bloqueo la app sigue viva (conserva dónde estabas), pero oculta también para lectores de pantalla.
                     Box(if (libre) Modifier.fillMaxSize() else Modifier.fillMaxSize().clearAndSetSemantics {}) {
@@ -73,6 +76,7 @@ class MainActivity : FragmentActivity() {
                         EstadoBloqueo.BLOQUEADO -> PantallaBloqueo(viewModel.gestor, seguridad?.biometria == true)
                         EstadoBloqueo.LIBRE -> Unit
                     }
+                }
                 }
             }
         }

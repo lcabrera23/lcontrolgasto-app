@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.EventRepeat
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
@@ -55,6 +56,7 @@ fun MasScreen(
     onAbrirNotificaciones: () -> Unit,
     onAbrirRespaldo: () -> Unit,
     onAbrirSeguridad: () -> Unit,
+    onAbrirImportarWeb: () -> Unit,
     onAbrirCategorias: () -> Unit,
     onAbrirBeneficiarios: () -> Unit,
     onAbrirIngresosRecurrentes: () -> Unit,
@@ -66,6 +68,7 @@ fun MasScreen(
             Opcion("Ingresos recurrentes", "Sueldo y entradas fijas", Icons.Rounded.EventRepeat, { LControlTheme.colores.ingreso }, onAbrirIngresosRecurrentes),
             Opcion("Categorías", "Clasifica ingresos y gastos", Icons.Rounded.Category, { LControlTheme.colores.informacion }, onAbrirCategorias),
             Opcion("Beneficiarios", "Personas y entidades a las que pagas", Icons.Rounded.People, { LControlTheme.colores.prestamo }, onAbrirBeneficiarios),
+            Opcion("Pagos de la web", "Trae lo que tenías en lcontrolgasto.vercel.app", Icons.Rounded.CloudDownload, { LControlTheme.colores.informacion }, onAbrirImportarWeb),
         ),
         "Configuración" to listOf(
             Opcion("Apariencia", "Tema claro, oscuro o del sistema", Icons.Rounded.Palette, { LControlTheme.colores.ingreso }, onAbrirApariencia),

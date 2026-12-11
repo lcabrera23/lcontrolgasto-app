@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +47,7 @@ import com.lcontrol.finanzas.domain.usecase.ElementoWeb
 import com.lcontrol.finanzas.domain.usecase.ImportarCompromisosWebUseCase
 import com.lcontrol.finanzas.domain.usecase.SeleccionWeb
 import com.lcontrol.finanzas.features.seguridad.GestorBloqueo
+import com.lcontrol.finanzas.presentation.components.BarraSuperior
 import com.lcontrol.finanzas.presentation.components.BotonPrincipal
 import com.lcontrol.finanzas.presentation.components.CampoMonto
 import com.lcontrol.finanzas.presentation.components.CampoTexto
@@ -76,6 +78,7 @@ data class AsistenteUi(
     val items: List<ItemWebUi> = ELEMENTOS_WEB.map { ItemWebUi(it) },
     val guardando: Boolean = false,
     val error: String? = null,
+    val importados: Int = 0,
 )
 
 @HiltViewModel
@@ -117,7 +120,7 @@ class AsistenteViewModel @Inject constructor(
         ui.value = s.copy(guardando = true)
         viewModelScope.launch {
             runCatching { importar(seleccion) }
-                .onSuccess { ui.update { it.copy(guardando = false, paso = 2) } }
+                .onSuccess { n -> ui.update { it.copy(guardando = false, paso = 2, importados = n) } }
                 .onFailure { e -> ui.update { it.copy(guardando = false, error = e.message) } }
         }
     }
@@ -136,9 +139,22 @@ fun AsistenteScreen(viewModel: AsistenteViewModel = hiltViewModel()) {
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         when (s.paso) {
             0 -> Bienvenida(onSeguir = { viewModel.ir(1) }, onOmitir = viewModel::terminar)
-            1 -> CompromisosWeb(s, viewModel)
+            1 -> CompromisosWeb(s, viewModel, onSinImportar = { viewModel.ir(2) })
             else -> Final(viewModel)
         }
+    }
+}
+
+/** Desde Más: solo la lista de pagos de la web, para traerlos cuando el usuario quiera. */
+@Composable
+fun ImportarWebScreen(onTerminar: (String?) -> Unit, viewModel: AsistenteViewModel = hiltViewModel()) {
+    val s by viewModel.ui.collectAsStateWithLifecycle()
+    LaunchedEffect(s.paso) {
+        if (s.paso == 2) onTerminar(if (s.importados == 1) "1 gasto fijo creado" else "${s.importados} gastos fijos creados")
+    }
+    Column(Modifier.fillMaxSize()) {
+        BarraSuperior("Pagos de la web", onAtras = { onTerminar(null) })
+        CompromisosWeb(s, viewModel, onSinImportar = { onTerminar(null) }, conTitulo = false)
     }
 }
 
@@ -173,7 +189,7 @@ private fun Punto(icono: ImageVector, color: ColorSemantico, titulo: String, tex
 }
 
 @Composable
-private fun CompromisosWeb(s: AsistenteUi, viewModel: AsistenteViewModel) {
+private fun CompromisosWeb(s: AsistenteUi, viewModel: AsistenteViewModel, onSinImportar: () -> Unit, conTitulo: Boolean = true) {
     val marcados = s.items.count { it.marcado }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
@@ -182,7 +198,7 @@ private fun CompromisosWeb(s: AsistenteUi, viewModel: AsistenteViewModel) {
             verticalArrangement = Arrangement.spacedBy(Espaciado.s),
         ) {
             item {
-                Text("Tus pagos de la web", style = MaterialTheme.typography.headlineSmall)
+                if (conTitulo) Text("Tus pagos de la web", style = MaterialTheme.typography.headlineSmall)
                 Text(
                     "Marca los que pagas cada mes e indica cuánto y qué día. Se crean como gastos fijos desde hoy; " +
                         "luego puedes editarlos, pausarlos o cambiar su categoría.",
@@ -201,7 +217,7 @@ private fun CompromisosWeb(s: AsistenteUi, viewModel: AsistenteViewModel) {
                     1 -> "Crear 1 gasto fijo"
                     else -> "Crear $marcados gastos fijos"
                 },
-                { if (marcados == 0) viewModel.ir(2) else viewModel.importarElegidos() },
+                { if (marcados == 0) onSinImportar() else viewModel.importarElegidos() },
                 habilitado = !s.guardando,
             )
         }
