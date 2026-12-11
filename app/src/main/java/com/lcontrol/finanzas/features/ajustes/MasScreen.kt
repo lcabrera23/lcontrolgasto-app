@@ -54,6 +54,7 @@ fun MasScreen(
     onAbrirApariencia: () -> Unit,
     onAbrirNotificaciones: () -> Unit,
     onAbrirRespaldo: () -> Unit,
+    onAbrirSeguridad: () -> Unit,
     onAbrirCategorias: () -> Unit,
     onAbrirBeneficiarios: () -> Unit,
     onAbrirIngresosRecurrentes: () -> Unit,
@@ -68,7 +69,7 @@ fun MasScreen(
         ),
         "Configuración" to listOf(
             Opcion("Apariencia", "Tema claro, oscuro o del sistema", Icons.Rounded.Palette, { LControlTheme.colores.ingreso }, onAbrirApariencia),
-            Opcion("Seguridad", "PIN y huella", Icons.Rounded.Lock, { LControlTheme.colores.vencido }, null),
+            Opcion("Seguridad", "PIN y huella", Icons.Rounded.Lock, { LControlTheme.colores.vencido }, onAbrirSeguridad),
             Opcion("Notificaciones", "Recordatorios de vencimientos", Icons.Rounded.Notifications, { LControlTheme.colores.pendiente }, onAbrirNotificaciones),
             Opcion("Respaldo", "Respaldo cifrado y exportar a CSV", Icons.Rounded.Backup, { LControlTheme.colores.informacion }, onAbrirRespaldo),
             Opcion("Actualizaciones", "Versión ${BuildConfig.VERSION_NAME}", Icons.Rounded.SystemUpdate, { LControlTheme.colores.gasto }, null),

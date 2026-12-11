@@ -35,6 +35,7 @@ import com.lcontrol.finanzas.domain.repository.PreferenciasRepositorio
 import com.lcontrol.finanzas.domain.repository.RespaldoLeido
 import com.lcontrol.finanzas.domain.repository.RespaldoRepositorio
 import com.lcontrol.finanzas.domain.usecase.GenerarRecurrentesUseCase
+import com.lcontrol.finanzas.features.seguridad.GestorBloqueo
 import com.lcontrol.finanzas.presentation.components.BarraSuperior
 import com.lcontrol.finanzas.presentation.components.BotonPrincipal
 import com.lcontrol.finanzas.presentation.components.BotonSecundario
@@ -80,7 +81,11 @@ class RespaldoViewModel @Inject constructor(
     private val preferencias: PreferenciasRepositorio,
     private val generarRecurrentes: GenerarRecurrentesUseCase,
     private val reloj: Reloj,
+    private val gestor: GestorBloqueo,
 ) : ViewModel() {
+
+    fun antesDeSelector() = gestor.permitirSalidaTemporal()
+
 
     val ultimo: StateFlow<LocalDate?> = preferencias.ultimoRespaldo
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -126,6 +131,7 @@ class RespaldoViewModel @Inject constructor(
                 }
                 clavePendiente = h.clave.toCharArray()
                 hoja.value = null
+                gestor.permitirSalidaTemporal()
                 eventos.trySend("LControlGasto-${reloj.hoy()}.lcbak")
             }
             ModoClave.RESTAURAR -> {
@@ -245,7 +251,7 @@ fun RespaldoScreen(onAtras: () -> Unit, viewModel: RespaldoViewModel = hiltViewM
                     Spacer(Modifier.height(Espaciado.m))
                     BotonPrincipal("Crear respaldo", viewModel::crear, habilitado = !trabajando)
                     Spacer(Modifier.height(Espaciado.s))
-                    BotonSecundario("Restaurar desde un archivo", { abrir.launch(arrayOf("*/*")) }, habilitado = !trabajando)
+                    BotonSecundario("Restaurar desde un archivo", { viewModel.antesDeSelector(); abrir.launch(arrayOf("*/*")) }, habilitado = !trabajando)
                 }
                 TarjetaLControl(Modifier.fillMaxWidth()) {
                     Text("Exportar a Excel (CSV)", style = MaterialTheme.typography.titleMedium)
@@ -255,7 +261,7 @@ fun RespaldoScreen(onAtras: () -> Unit, viewModel: RespaldoViewModel = hiltViewM
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = Espaciado.s),
                     )
-                    BotonSecundario("Exportar CSV", { csv.launch("LControlGasto-movimientos-${viewModel.hoy()}.csv") }, habilitado = !trabajando)
+                    BotonSecundario("Exportar CSV", { viewModel.antesDeSelector(); csv.launch("LControlGasto-movimientos-${viewModel.hoy()}.csv") }, habilitado = !trabajando)
                 }
             }
         }

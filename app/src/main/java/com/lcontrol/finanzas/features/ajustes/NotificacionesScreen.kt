@@ -40,6 +40,7 @@ import com.lcontrol.finanzas.presentation.components.FilaInterruptor
 import com.lcontrol.finanzas.presentation.components.TarjetaLControl
 import com.lcontrol.finanzas.presentation.theme.Espaciado
 import com.lcontrol.finanzas.presentation.theme.LControlTheme
+import com.lcontrol.finanzas.features.seguridad.GestorBloqueo
 import com.lcontrol.finanzas.work.Notificador
 import com.lcontrol.finanzas.work.ProgramadorRecordatorios
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -54,7 +55,10 @@ class NotificacionesViewModel @Inject constructor(
     private val preferencias: PreferenciasRepositorio,
     private val programador: ProgramadorRecordatorios,
     private val notificador: Notificador,
+    private val gestor: GestorBloqueo,
 ) : ViewModel() {
+    fun antesDePermiso() = gestor.permitirSalidaTemporal()
+
     val config: StateFlow<ConfigRecordatorios?> = preferencias.recordatorios
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -97,6 +101,7 @@ fun NotificacionesScreen(onAtras: () -> Unit, viewModel: NotificacionesViewModel
                         modifier = Modifier.padding(vertical = Espaciado.s),
                     )
                     BotonPrincipal("Permitir notificaciones", {
+                        viewModel.antesDePermiso()
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             pedirPermiso.launch(Manifest.permission.POST_NOTIFICATIONS)
                         } else {

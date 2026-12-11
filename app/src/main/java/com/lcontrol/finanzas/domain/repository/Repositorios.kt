@@ -3,6 +3,8 @@ package com.lcontrol.finanzas.domain.repository
 import com.lcontrol.finanzas.domain.calculo.ResumenFinanciero
 import com.lcontrol.finanzas.domain.model.CompromisoDetalle
 import com.lcontrol.finanzas.domain.model.ConfigRecordatorios
+import com.lcontrol.finanzas.domain.model.ConfigSeguridad
+import com.lcontrol.finanzas.domain.model.DatosPin
 import com.lcontrol.finanzas.domain.model.ModoTema
 import kotlinx.coroutines.flow.Flow
 import com.lcontrol.finanzas.domain.calculo.ReporteFinanciero
@@ -42,4 +44,14 @@ interface PreferenciasRepositorio {
     /** Fecha del último respaldo creado, para recordar hacer uno si pasan más de 30 días. */
     val ultimoRespaldo: Flow<LocalDate?>
     suspend fun guardarUltimoRespaldo(fecha: LocalDate)
+
+    val seguridad: Flow<ConfigSeguridad>
+    suspend fun guardarSeguridad(config: ConfigSeguridad)
+    suspend fun pin(): DatosPin?
+    /** null quita el PIN (y con él la huella). */
+    suspend fun guardarPin(datos: DatosPin?)
+
+    /** null mientras carga; false la primera vez que se abre la app. */
+    val asistenteVisto: Flow<Boolean>
+    suspend fun marcarAsistenteVisto()
 }

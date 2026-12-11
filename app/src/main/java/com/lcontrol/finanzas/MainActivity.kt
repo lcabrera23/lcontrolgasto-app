@@ -3,7 +3,19 @@ package com.lcontrol.finanzas
 import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
-import androidx.activity.ComponentActivity
+import android.view.WindowManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.fragment.app.FragmentActivity
+import com.lcontrol.finanzas.domain.model.ConfigSeguridad
+import com.lcontrol.finanzas.features.onboarding.AsistenteScreen
+import com.lcontrol.finanzas.features.seguridad.EstadoBloqueo
+import com.lcontrol.finanzas.features.seguridad.GestorBloqueo
+import com.lcontrol.finanzas.features.seguridad.PantallaBloqueo
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -31,7 +43,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
 
@@ -40,10 +52,48 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val modo by viewModel.modoTema.collectAsStateWithLifecycle()
+            val bloqueo by viewModel.gestor.estado.collectAsStateWithLifecycle()
+            val seguridad by viewModel.seguridad.collectAsStateWithLifecycle()
+            val asistenteVisto by viewModel.asistenteVisto.collectAsStateWithLifecycle()
             BarrasDelSistema(modo.esOscuro())
+            OcultarPantalla(seguridad?.ocultarPantalla == true)
             LControlTheme(modoTema = modo) {
-                LControlRaiz()
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    val libre = bloqueo == EstadoBloqueo.LIBRE
+                    // Debajo del bloqueo la app sigue viva (conserva dónde estabas), pero oculta también para lectores de pantalla.
+                    Box(if (libre) Modifier.fillMaxSize() else Modifier.fillMaxSize().clearAndSetSemantics {}) {
+                        when (asistenteVisto) {
+                            null -> Unit
+                            false -> if (libre) AsistenteScreen()
+                            true -> LControlRaiz()
+                        }
+                    }
+                    when (bloqueo) {
+                        EstadoBloqueo.CARGANDO -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                        EstadoBloqueo.BLOQUEADO -> PantallaBloqueo(viewModel.gestor, seguridad?.biometria == true)
+                        EstadoBloqueo.LIBRE -> Unit
+                    }
+                }
             }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.gestor.alVolver()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        viewModel.gestor.alSalir()
+    }
+
+    /** Sin capturas ni vista previa en "Recientes" cuando el usuario lo pide. */
+    @Composable
+    private fun OcultarPantalla(ocultar: Boolean) {
+        DisposableEffect(ocultar) {
+            if (ocultar) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            onDispose {}
         }
     }
 
@@ -67,7 +117,13 @@ class MainViewModel @Inject constructor(
     preferencias: PreferenciasRepositorio,
     generarRecurrentes: GenerarRecurrentesUseCase,
     programador: ProgramadorRecordatorios,
+    val gestor: GestorBloqueo,
 ) : ViewModel() {
+    val seguridad: StateFlow<ConfigSeguridad?> = preferencias.seguridad
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val asistenteVisto: StateFlow<Boolean?> = preferencias.asistenteVisto
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     val modoTema: StateFlow<ModoTema> = preferencias.modoTema
         .stateIn(viewModelScope, SharingStarted.Eagerly, ModoTema.SISTEMA)
 
