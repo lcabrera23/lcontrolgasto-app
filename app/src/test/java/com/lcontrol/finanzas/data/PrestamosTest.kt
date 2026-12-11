@@ -12,6 +12,7 @@ import com.lcontrol.finanzas.data.repository.CategoriaRepositorioImpl
 import com.lcontrol.finanzas.data.repository.PagoRepositorioImpl
 import com.lcontrol.finanzas.data.repository.PrestamoRepositorioImpl
 import com.lcontrol.finanzas.data.repository.ResumenRepositorioImpl
+import com.lcontrol.finanzas.data.repository.ReporteRepositorioImpl
 import java.time.YearMonth
 import com.lcontrol.finanzas.database.LControlDatabase
 import com.lcontrol.finanzas.domain.calculo.Recurrencia
@@ -144,5 +145,22 @@ class PrestamosTest {
         // El abono es un pago real del mes; la cuota sigue siendo 3,000.
         assertEquals(Dinero(4_000_00), marzo.gastosMes)
         assertEquals(Dinero(1_000_00), marzo.abonadoPeriodo)
+    }
+
+    @Test fun `reporte anual agrupa por mes, categoría y beneficiario`() = runBlocking<Unit> {
+        val id = nuevo()
+        val marzo = prestamos.observarCuotas(id).first().first { it.fechaVencimiento == d(3, 15) }
+        pagos.guardar(BorradorPago(0, marzo.id, Dinero(3_000_00), d(3, 10), MetodoPago.EFECTIVO, null))
+
+        val r = ReporteRepositorioImpl(db.reporteDao()).observar(YearMonth.of(2026, 1), YearMonth.of(2026, 12)).first()
+        assertEquals(Dinero(6_000_00), r.gastos)
+        assertEquals(Dinero(3_000_00), r.pagado)
+        assertEquals(listOf("Préstamos"), r.gastosPorCategoria.map { it.nombre })
+        assertEquals(1f, r.gastosPorCategoria.single().porcentaje)
+        assertEquals(listOf("Luis"), r.gastosPorBeneficiario.map { it.nombre })
+        assertEquals(12, r.serieMensual.size)
+        assertEquals(Dinero(3_000_00), r.serieMensual.first { it.mes == YearMonth.of(2026, 3) }.gastos)
+        assertEquals(Dinero(3_000_00), r.serieMensual.first { it.mes == YearMonth.of(2026, 4) }.gastos)
+        assertEquals(Dinero.CERO, r.serieMensual.first { it.mes == YearMonth.of(2026, 5) }.gastos)
     }
 }

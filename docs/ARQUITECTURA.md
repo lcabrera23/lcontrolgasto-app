@@ -35,7 +35,7 @@ Lógica aprovechable: el concepto "gasto = categoría + monto" y la lista real d
 - **Notificaciones locales** (WorkManager), **PIN/biometría**, **respaldo cifrado**, **CSV**, **actualizador por version.json**.
 
 ## 3. Arquitectura técnica
-- Kotlin, Jetpack Compose + Material 3 (claro/oscuro + dynamic color opcional), Navigation Compose (rutas tipadas), Hilt, Coroutines + Flow/StateFlow, Room + **SQLCipher** (`net.zetetic:sqlcipher-android` vía `SupportOpenHelperFactory`), DataStore Preferences, WorkManager, androidx.biometric, Vico (gráficos Compose, offline), kotlinx-serialization (respaldo y version.json).
+- Kotlin, Jetpack Compose + Material 3 (claro/oscuro + dynamic color opcional), Navigation Compose (rutas tipadas), Hilt, Coroutines + Flow/StateFlow, Room + **SQLCipher** (`net.zetetic:sqlcipher-android` vía `SupportOpenHelperFactory`), DataStore Preferences, WorkManager, androidx.biometric, gráficos propios con Canvas de Compose (sin librería extra), kotlinx-serialization (respaldo y version.json).
 - Un solo módulo Gradle `:app` organizado por capas/paquetes (suficiente para app personal; evita sobreingeniería). Version catalog `gradle/libs.versions.toml`, KSP para Room/Hilt.
 - minSdk 26 (java.time nativo), target/compileSdk 36. applicationId `com.lcontrol.finanzas` (**fijo para siempre**: cambia = no actualiza).
 - MVVM + UDF: `Screen (Compose) → ViewModel (StateFlow<UiState>) → UseCase (domain) → Repository (interfaz domain / impl data) → DAO (Room)`.
@@ -188,7 +188,7 @@ Gate de bloqueo (PIN/biometría) antes del NavHost cuando está activo. Detalles
 9. **Pagos parciales** (registro, historial, estado calculado, regla de sobrepago) + tests.
 10. **Préstamos** (cuotas, abono extraordinario, saldo) + tests de no doble conteo.
 11. **Dashboard** (`CalcularResumenUseCase`) + tests de balances.
-12. **Reportes** (filtros, Vico).
+12. **Reportes** (mes/año, dona por categoría, barras 12 meses, por beneficiario; Canvas).
 13. **Notificaciones** (workers, canales, ajustes).
 14. **Respaldo/restauración cifrado + CSV** + tests de round-trip y validación.
 15. **Seguridad** (PIN, biometría, bloqueo) y **Onboarding** (asistente de compromisos de la web).

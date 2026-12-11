@@ -4,6 +4,7 @@ import com.lcontrol.finanzas.domain.calculo.ResumenFinanciero
 import com.lcontrol.finanzas.domain.model.CompromisoDetalle
 import com.lcontrol.finanzas.domain.model.ModoTema
 import kotlinx.coroutines.flow.Flow
+import com.lcontrol.finanzas.domain.calculo.ReporteFinanciero
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -19,6 +20,11 @@ interface ResumenRepositorio {
 
     /** Compromisos de meses anteriores a [mes] que aún tienen saldo. */
     fun observarAtrasados(mes: YearMonth): Flow<List<CompromisoDetalle>>
+}
+
+interface ReporteRepositorio {
+    /** Reporte de [desde]..[hasta] (mes o año) con la serie de 12 meses que termina en [hasta]. */
+    fun observar(desde: YearMonth, hasta: YearMonth): Flow<ReporteFinanciero>
 }
 
 interface PreferenciasRepositorio {

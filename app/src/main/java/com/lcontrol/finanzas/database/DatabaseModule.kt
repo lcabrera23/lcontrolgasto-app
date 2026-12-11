@@ -9,6 +9,7 @@ import com.lcontrol.finanzas.database.dao.GastoRecurrenteDao
 import com.lcontrol.finanzas.database.dao.IngresoDao
 import com.lcontrol.finanzas.database.dao.IngresoRecurrenteDao
 import com.lcontrol.finanzas.database.dao.PagoDao
+import com.lcontrol.finanzas.database.dao.ReporteDao
 import com.lcontrol.finanzas.database.dao.PrestamoDao
 import dagger.Module
 import dagger.Provides
@@ -43,4 +44,5 @@ object DatabaseModule {
     @Provides fun prestamoDao(db: LControlDatabase): PrestamoDao = db.prestamoDao()
     @Provides fun compromisoDao(db: LControlDatabase): CompromisoDao = db.compromisoDao()
     @Provides fun pagoDao(db: LControlDatabase): PagoDao = db.pagoDao()
+    @Provides fun reporteDao(db: LControlDatabase): ReporteDao = db.reporteDao()
 }
