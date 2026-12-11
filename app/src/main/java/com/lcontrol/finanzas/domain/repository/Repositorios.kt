@@ -54,4 +54,8 @@ interface PreferenciasRepositorio {
     /** null mientras carga; false la primera vez que se abre la app. */
     val asistenteVisto: Flow<Boolean>
     suspend fun marcarAsistenteVisto()
+
+    /** Momento (epoch ms) de la última búsqueda de actualización, para buscar como mucho una vez al día. */
+    suspend fun ultimaVerificacion(): Long?
+    suspend fun guardarUltimaVerificacion(millis: Long)
 }

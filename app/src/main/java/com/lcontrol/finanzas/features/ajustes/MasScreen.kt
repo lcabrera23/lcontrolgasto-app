@@ -57,6 +57,7 @@ fun MasScreen(
     onAbrirRespaldo: () -> Unit,
     onAbrirSeguridad: () -> Unit,
     onAbrirImportarWeb: () -> Unit,
+    onAbrirActualizaciones: () -> Unit,
     onAbrirCategorias: () -> Unit,
     onAbrirBeneficiarios: () -> Unit,
     onAbrirIngresosRecurrentes: () -> Unit,
@@ -75,7 +76,7 @@ fun MasScreen(
             Opcion("Seguridad", "PIN y huella", Icons.Rounded.Lock, { LControlTheme.colores.vencido }, onAbrirSeguridad),
             Opcion("Notificaciones", "Recordatorios de vencimientos", Icons.Rounded.Notifications, { LControlTheme.colores.pendiente }, onAbrirNotificaciones),
             Opcion("Respaldo", "Respaldo cifrado y exportar a CSV", Icons.Rounded.Backup, { LControlTheme.colores.informacion }, onAbrirRespaldo),
-            Opcion("Actualizaciones", "Versión ${BuildConfig.VERSION_NAME}", Icons.Rounded.SystemUpdate, { LControlTheme.colores.gasto }, null),
+            Opcion("Actualizaciones", "Versión ${BuildConfig.VERSION_NAME}", Icons.Rounded.SystemUpdate, { LControlTheme.colores.gasto }, onAbrirActualizaciones),
             Opcion("Acerca de", "100 % offline · tus datos solo en este teléfono", Icons.Rounded.Info, { LControlTheme.colores.informacion }, null),
         ),
     )

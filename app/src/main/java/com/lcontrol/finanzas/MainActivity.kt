@@ -12,6 +12,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.fragment.app.FragmentActivity
+import com.lcontrol.finanzas.data.update.GestorActualizacion
 import com.lcontrol.finanzas.domain.model.ConfigSeguridad
 import com.lcontrol.finanzas.features.onboarding.AsistenteScreen
 import com.lcontrol.finanzas.features.seguridad.EstadoBloqueo
@@ -68,7 +69,7 @@ class MainActivity : FragmentActivity() {
                         when (asistenteVisto) {
                             null -> Unit
                             false -> if (libre) AsistenteScreen()
-                            true -> LControlRaiz()
+                            true -> LControlRaiz(viewModel.actualizacion)
                         }
                     }
                     when (bloqueo) {
@@ -122,6 +123,7 @@ class MainViewModel @Inject constructor(
     generarRecurrentes: GenerarRecurrentesUseCase,
     programador: ProgramadorRecordatorios,
     val gestor: GestorBloqueo,
+    val actualizacion: GestorActualizacion,
 ) : ViewModel() {
     val seguridad: StateFlow<ConfigSeguridad?> = preferencias.seguridad
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -136,5 +138,7 @@ class MainViewModel @Inject constructor(
             runCatching { generarRecurrentes() }.onFailure { Log.e("LControl", "Error generando recurrentes", it) }
         }
         viewModelScope.launch { programador.programar(preferencias.recordatorios.first()) }
+        // Como mucho una vez al día y en silencio si no hay red.
+        actualizacion.buscar(manual = false)
     }
 }

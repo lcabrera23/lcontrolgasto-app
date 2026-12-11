@@ -1,0 +1,10 @@
+{
+  "versionCode": 2,
+  "versionName": "0.2.0",
+  "minSupportedVersionCode": 0,
+  "apkUrl": "https://tu-servidor.example/lcontrol/LControlGasto-0.2.0.apk",
+  "apkSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "apkSizeBytes": 12345678,
+  "publishedAt": "2026-12-11",
+  "releaseNotes": ["Ejemplo: lo genera scripts/publicar-version.ps1"]
+}

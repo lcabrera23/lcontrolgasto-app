@@ -32,6 +32,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Resultado de instalar una actualización (solo lo envía el sistema a esta app). -->
+        <receiver
+            android:name=".data.update.ReceptorInstalacion"
+            android:exported="false" />
+
         <!-- WorkManager se inicializa vía Hilt (HiltWorkerFactory) -->
         <provider
             android:name="androidx.startup.InitializationProvider"

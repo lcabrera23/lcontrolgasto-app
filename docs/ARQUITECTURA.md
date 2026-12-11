@@ -168,6 +168,8 @@ Gate de bloqueo (PIN/biometría) antes del NavHost cuando está activo. Detalles
 - Flujo: chequeo al abrir (máx. 1 vez/24 h, en background, silencioso si no hay red) + botón "Buscar actualización". Si `versionCode` remoto > `BuildConfig.VERSION_CODE` → diálogo con notas; obligatorio si el actual < `minSupportedVersionCode`.
 - Descarga con `HttpURLConnection` (sin OkHttp) a `cacheDir/updates` con progreso → verifica **SHA-256** y que el **certificado de firma del APK** == al de la app instalada (`getPackageArchiveInfo` + `GET_SIGNING_CERTIFICATES`) → instala con `PackageInstaller` session; si falta permiso, abre `ACTION_MANAGE_UNKNOWN_APP_SOURCES`.
 - No envía ningún dato del usuario (GET sin parámetros, sin user-id).
+- Implementado en `data/update/` (`ClienteActualizacion`, `VerificadorApk`, `InstaladorApk`, `GestorActualizacion`) y la pantalla Más › Actualizaciones. Al volver del ajuste "instalar apps desconocidas" la instalación continúa sola. Sigue redirecciones (Android nunca baja de HTTPS a HTTP). Si el APK no pasa la verificación se borra y no se instala.
+- Solo en **debug**: la URL es `http://localhost:8765/version.json` (servidor local vía `adb reverse tcp:8765 tcp:8765`) y `src/debug/res/xml/network_security_config.xml` permite HTTP solo a localhost. Release exige HTTPS siempre.
 - `scripts/publicar-version.ps1`: tras `assembleRelease`, calcula SHA-256/tamaño, lee versionCode/Name y genera `version.json` listo para subir junto al APK.
 - **Firma**: keystore de release único (fuera del repo, en `.gitignore`), configurado vía `keystore.properties`. Perderlo = no se puede actualizar; se documenta respaldarlo.
 

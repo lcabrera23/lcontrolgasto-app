@@ -129,7 +129,14 @@ class PreferenciasDataStore @Inject constructor(
         context.dataStore.edit { it[CLAVE_ASISTENTE] = true }
     }
 
+    override suspend fun ultimaVerificacion(): Long? = datos.first()[CLAVE_ULTIMA_VERIFICACION]
+
+    override suspend fun guardarUltimaVerificacion(millis: Long) {
+        context.dataStore.edit { it[CLAVE_ULTIMA_VERIFICACION] = millis }
+    }
+
     private companion object {
+        val CLAVE_ULTIMA_VERIFICACION = longPreferencesKey("actualizacion_ultima")
         val CLAVE_PIN_HASH = stringPreferencesKey("pin_hash")
         val CLAVE_PIN_SAL = stringPreferencesKey("pin_sal")
         val CLAVE_PIN_ITER = intPreferencesKey("pin_iteraciones")

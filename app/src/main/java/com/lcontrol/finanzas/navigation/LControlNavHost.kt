@@ -1,5 +1,8 @@
 package com.lcontrol.finanzas.navigation
 
+import com.lcontrol.finanzas.data.update.GestorActualizacion
+import com.lcontrol.finanzas.features.ajustes.ActualizacionesScreen
+import com.lcontrol.finanzas.features.ajustes.AvisoActualizacion
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
@@ -56,7 +59,7 @@ import com.lcontrol.finanzas.presentation.theme.LControlTheme
 import kotlinx.coroutines.launch
 
 @Composable
-fun LControlRaiz() {
+fun LControlRaiz(actualizacion: GestorActualizacion) {
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
     val alcance = rememberCoroutineScope()
@@ -69,6 +72,8 @@ fun LControlRaiz() {
         nav.popBackStack()
         if (mensaje != null) alcance.launch { snackbar.showSnackbar(mensaje) }
     }
+
+    AvisoActualizacion(actualizacion, onVer = { nav.navigate(RutaActualizaciones) { launchSingleTop = true } })
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -104,6 +109,7 @@ fun LControlRaiz() {
                         onAbrirRespaldo = { nav.navigate(RutaRespaldo) },
                         onAbrirSeguridad = { nav.navigate(RutaSeguridad) },
                         onAbrirImportarWeb = { nav.navigate(RutaImportarWeb) },
+                        onAbrirActualizaciones = { nav.navigate(RutaActualizaciones) },
                         onAbrirCategorias = { nav.navigate(RutaCategorias) },
                         onAbrirBeneficiarios = { nav.navigate(RutaBeneficiarios) },
                         onAbrirIngresosRecurrentes = { nav.navigate(RutaIngresosRecurrentes) },
@@ -114,6 +120,7 @@ fun LControlRaiz() {
                 composable<RutaNotificaciones> { NotificacionesScreen(onAtras = { nav.popBackStack() }) }
                 composable<RutaRespaldo> { RespaldoScreen(onAtras = { nav.popBackStack() }) }
                 composable<RutaSeguridad> { SeguridadScreen(onAtras = { nav.popBackStack() }) }
+                composable<RutaActualizaciones> { ActualizacionesScreen(onAtras = { nav.popBackStack() }) }
                 composable<RutaImportarWeb> { ImportarWebScreen(onTerminar = ::terminar) }
                 composable<RutaCategorias> { CategoriasScreen(onAtras = { nav.popBackStack() }) }
                 composable<RutaBeneficiarios> { BeneficiariosScreen(onAtras = { nav.popBackStack() }) }

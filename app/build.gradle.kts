@@ -19,6 +19,8 @@ fun prop(key: String): String =
 
 val updateManifestUrl = prop("lcontrol.updateManifestUrl")
 require(updateManifestUrl.startsWith("https://")) { "lcontrol.updateManifestUrl debe usar HTTPS" }
+// Solo en debug: servidor local para probar el actualizador (adb reverse tcp:8765 tcp:8765).
+val updateManifestUrlDebug = providers.gradleProperty("lcontrol.updateManifestUrlDebug").getOrElse("http://localhost:8765/version.json")
 
 // Firma de release: keystore.properties (no versionado) con storeFile, storePassword, keyAlias, keyPassword
 val keystoreProps = Properties().apply {
@@ -55,6 +57,7 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            buildConfigField("String", "UPDATE_MANIFEST_URL", "\"$updateManifestUrlDebug\"")
         }
         release {
             isMinifyEnabled = true
