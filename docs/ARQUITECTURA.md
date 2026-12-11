@@ -123,7 +123,7 @@ Gate de bloqueo (PIN/biometría) antes del NavHost cuando está activo. Detalles
 - QUINCENAL: `dia1` y `dia2` del mes (por defecto 15 y último día).
 - SEMANAL: cada 7 días desde `fechaInicio`.
 - ANUAL: `mesAnual`/`dia1`, recortado (29-feb → 28-feb en no bisiesto).
-- **Editar plantilla** solo cambia la plantilla; el usuario elige "aplicar a compromisos futuros sin pagos" (vencimiento ≥ hoy y pagado = 0). Períodos pasados o con abonos nunca se tocan. Pausar = no genera; reactivar = genera desde hoy (no retroactivo); finalizar = `fechaFin = hoy`.
+- **Editar plantilla** se aplica desde hoy: los compromisos con vencimiento ≥ hoy, sin abonos y no anulados se borran y se vuelven a generar con la configuración nueva. Períodos pasados o con abonos nunca se tocan. Pausar y finalizar quitan esos mismos compromisos futuros sin abonos; reactivar genera desde hoy (no retroactivo); finalizar = `fechaFin = hoy`. El generador siempre revisa desde hoy (o desde el último generado, si es anterior) para no dejar huecos entre hoy y una cuota futura ya abonada; la clave única evita duplicados.
 
 **Préstamos**: `abonado = Σ pagos de compromisos con prestamoId`; `saldo = montoInicial − abonado` (si no hay monto inicial, solo se muestra abonado). Las cuotas se generan como compromisos; la última cuota se recorta al saldo restante; al saldar → estado SALDADO y no genera más. Abono extraordinario = compromiso `ABONO_PRESTAMO` + pago en una transacción. El dashboard **nunca** suma la deuda global, solo las cuotas del período.
 

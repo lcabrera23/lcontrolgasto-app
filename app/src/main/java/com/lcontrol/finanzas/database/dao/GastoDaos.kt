@@ -12,8 +12,17 @@ import com.lcontrol.finanzas.database.entities.PrestamoEntity
 import com.lcontrol.finanzas.database.views.CompromisoDetalleView
 import com.lcontrol.finanzas.domain.model.EstadoPlantilla
 import com.lcontrol.finanzas.domain.model.EstadoPrestamo
+import androidx.room.Embedded
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
+
+/** Plantilla de gasto recurrente con los nombres que muestra la lista. */
+data class GastoRecurrenteConDetalle(
+    @Embedded val plantilla: GastoRecurrenteEntity,
+    val categoriaNombre: String,
+    val categoriaIcono: String?,
+    val beneficiarioNombre: String?,
+)
 
 @Dao
 interface CompromisoDao {
@@ -63,6 +72,17 @@ interface CompromisoDao {
     /** Suma de montos ya programados (cuotas + abonos) de un préstamo, pagados o no. */
     @Query("SELECT COALESCE(SUM(montoCentavos), 0) FROM compromiso WHERE prestamoId = :prestamoId AND anulado = 0")
     suspend fun montoProgramadoPrestamo(prestamoId: Long): Long
+
+    /**
+     * Borra los compromisos de una plantilla desde [desde] que no tienen abonos ni fueron anulados:
+     * son proyecciones que se vuelven a generar con la configuración nueva. Lo pagado nunca se toca.
+     */
+    @Query(
+        """DELETE FROM compromiso
+           WHERE gastoRecurrenteId = :plantillaId AND anulado = 0 AND fechaVencimiento >= :desde
+             AND NOT EXISTS(SELECT 1 FROM pago p WHERE p.compromisoId = compromiso.id)""",
+    )
+    suspend fun eliminarFuturosSinPagos(plantillaId: Long, desde: LocalDate): Int
 
     /** Compromisos futuros sin abonos de una plantilla: los únicos que puede alterar una edición. */
     @Query(
@@ -120,6 +140,15 @@ interface PagoDao {
 interface GastoRecurrenteDao {
     @Query("SELECT * FROM gasto_recurrente ORDER BY estado, nombre")
     fun observarTodos(): Flow<List<GastoRecurrenteEntity>>
+
+    @Query(
+        """SELECT g.*, c.nombre AS categoriaNombre, c.icono AS categoriaIcono, b.nombre AS beneficiarioNombre
+           FROM gasto_recurrente g
+           INNER JOIN categoria c ON c.id = g.categoriaId
+           LEFT JOIN beneficiario b ON b.id = g.beneficiarioId
+           ORDER BY CASE g.estado WHEN 'ACTIVO' THEN 0 WHEN 'PAUSADO' THEN 1 ELSE 2 END, g.nombre""",
+    )
+    fun observarConDetalle(): Flow<List<GastoRecurrenteConDetalle>>
 
     @Query("SELECT * FROM gasto_recurrente WHERE estado = :estado")
     suspend fun obtenerPorEstado(estado: EstadoPlantilla = EstadoPlantilla.ACTIVO): List<GastoRecurrenteEntity>

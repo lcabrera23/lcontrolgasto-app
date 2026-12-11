@@ -37,6 +37,8 @@ import com.lcontrol.finanzas.features.catalogos.BeneficiariosScreen
 import com.lcontrol.finanzas.features.catalogos.CategoriasScreen
 import com.lcontrol.finanzas.features.dashboard.DashboardScreen
 import com.lcontrol.finanzas.features.gastos.FormGastoScreen
+import com.lcontrol.finanzas.features.gastos.FormGastoRecurrenteScreen
+import com.lcontrol.finanzas.features.gastos.GastosRecurrentesScreen
 import com.lcontrol.finanzas.features.ingresos.FormIngresoRecurrenteScreen
 import com.lcontrol.finanzas.features.ingresos.FormIngresoScreen
 import com.lcontrol.finanzas.features.ingresos.IngresosRecurrentesScreen
@@ -80,6 +82,7 @@ fun LControlRaiz() {
                     onNuevoIngreso = { nav.navigate(RutaFormIngreso()) },
                     onAbrirIngreso = { nav.navigate(RutaFormIngreso(it)) },
                     onAbrirRecurrentes = { nav.navigate(RutaIngresosRecurrentes) },
+                    onAbrirGastosFijos = { nav.navigate(RutaGastosRecurrentes) },
                 )
             }
             composable<RutaPrestamos> { PrestamosScreen() }
@@ -91,6 +94,7 @@ fun LControlRaiz() {
                         onAbrirCategorias = { nav.navigate(RutaCategorias) },
                         onAbrirBeneficiarios = { nav.navigate(RutaBeneficiarios) },
                         onAbrirIngresosRecurrentes = { nav.navigate(RutaIngresosRecurrentes) },
+                        onAbrirGastosFijos = { nav.navigate(RutaGastosRecurrentes) },
                     )
                 }
                 composable<RutaApariencia> { AparienciaScreen(onAtras = { nav.popBackStack() }) }
@@ -107,6 +111,14 @@ fun LControlRaiz() {
                 )
             }
             composable<RutaFormIngresoRecurrente> { FormIngresoRecurrenteScreen(onTerminar = ::terminar) }
+            composable<RutaGastosRecurrentes> {
+                GastosRecurrentesScreen(
+                    onAtras = { nav.popBackStack() },
+                    onNuevo = { nav.navigate(RutaFormGastoRecurrente()) },
+                    onAbrir = { nav.navigate(RutaFormGastoRecurrente(it)) },
+                )
+            }
+            composable<RutaFormGastoRecurrente> { FormGastoRecurrenteScreen(onTerminar = ::terminar) }
         }
     }
 }

@@ -7,6 +7,8 @@ import com.lcontrol.finanzas.domain.model.BorradorIngresoRecurrente
 import com.lcontrol.finanzas.domain.model.Categoria
 import com.lcontrol.finanzas.domain.model.CompromisoDetalle
 import com.lcontrol.finanzas.domain.model.EstadoPlantilla
+import com.lcontrol.finanzas.domain.model.BorradorGastoRecurrente
+import com.lcontrol.finanzas.domain.model.GastoRecurrente
 import com.lcontrol.finanzas.domain.model.Ingreso
 import com.lcontrol.finanzas.domain.model.IngresoRecurrente
 import com.lcontrol.finanzas.domain.model.TipoCategoria
@@ -59,4 +61,18 @@ interface GastoRepositorio {
     suspend fun guardar(borrador: BorradorGasto): Long
     /** Sin pagos se elimina; con pagos se anula y el historial se conserva. */
     suspend fun eliminar(id: Long): ResultadoEliminacion
+}
+
+interface GastoRecurrenteRepositorio {
+    fun observar(): Flow<List<GastoRecurrente>>
+    suspend fun obtener(id: Long): GastoRecurrente?
+    /**
+     * Alta o edición. Una edición solo afecta los compromisos desde hoy que no tienen abonos;
+     * los meses pasados y lo ya pagado conservan sus valores.
+     */
+    suspend fun guardar(borrador: BorradorGastoRecurrente): Long
+    /** Pausar/finalizar quita los compromisos futuros sin abonos; reactivar genera desde hoy. */
+    suspend fun cambiarEstado(id: Long, estado: EstadoPlantilla)
+    /** Genera los compromisos pendientes de todas las plantillas activas (idempotente). */
+    suspend fun generarCompromisos(): Int
 }

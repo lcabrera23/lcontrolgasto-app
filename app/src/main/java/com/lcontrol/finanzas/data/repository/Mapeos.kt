@@ -6,6 +6,9 @@ import com.lcontrol.finanzas.database.dao.IngresoRecurrenteConCategoria
 import com.lcontrol.finanzas.database.entities.BeneficiarioEntity
 import com.lcontrol.finanzas.database.entities.CategoriaEntity
 import com.lcontrol.finanzas.database.entities.IngresoRecurrenteEntity
+import com.lcontrol.finanzas.database.entities.GastoRecurrenteEntity
+import com.lcontrol.finanzas.database.dao.GastoRecurrenteConDetalle
+import com.lcontrol.finanzas.domain.model.GastoRecurrente
 import com.lcontrol.finanzas.domain.calculo.Recurrencia
 import com.lcontrol.finanzas.domain.model.Beneficiario
 import com.lcontrol.finanzas.domain.model.Categoria
@@ -46,6 +49,23 @@ internal fun IngresoRecurrenteEntity.aDominio(categoria: String) = IngresoRecurr
     recurrencia = recurrencia(),
     estado = estado,
     observaciones = observaciones,
+)
+
+internal fun GastoRecurrenteEntity.recurrencia() = Recurrencia(frecuencia, dia1, dia2, mesAnual, fechaInicio, fechaFin)
+
+internal fun GastoRecurrenteConDetalle.aDominio() = GastoRecurrente(
+    id = plantilla.id,
+    nombre = plantilla.nombre,
+    categoriaId = plantilla.categoriaId,
+    categoria = categoriaNombre,
+    categoriaIcono = categoriaIcono,
+    beneficiarioId = plantilla.beneficiarioId,
+    beneficiario = beneficiarioNombre,
+    monto = Dinero(plantilla.montoEsperadoCentavos),
+    tipoMonto = plantilla.tipoMonto,
+    recurrencia = plantilla.recurrencia(),
+    estado = plantilla.estado,
+    observaciones = plantilla.observaciones,
 )
 
 /** Validaciones comunes de formularios (docs/ARQUITECTURA.md §9). */

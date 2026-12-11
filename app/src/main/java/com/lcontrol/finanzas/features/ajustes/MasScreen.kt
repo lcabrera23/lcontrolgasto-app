@@ -55,10 +55,11 @@ fun MasScreen(
     onAbrirCategorias: () -> Unit,
     onAbrirBeneficiarios: () -> Unit,
     onAbrirIngresosRecurrentes: () -> Unit,
+    onAbrirGastosFijos: () -> Unit,
 ) {
     val grupos = listOf(
         "Administración" to listOf(
-            Opcion("Gastos fijos", "Compromisos que se repiten", Icons.Rounded.EventRepeat, { LControlTheme.colores.gasto }, null),
+            Opcion("Gastos fijos", "Compromisos que se repiten", Icons.Rounded.EventRepeat, { LControlTheme.colores.gasto }, onAbrirGastosFijos),
             Opcion("Ingresos recurrentes", "Sueldo y entradas fijas", Icons.Rounded.EventRepeat, { LControlTheme.colores.ingreso }, onAbrirIngresosRecurrentes),
             Opcion("Categorías", "Clasifica ingresos y gastos", Icons.Rounded.Category, { LControlTheme.colores.informacion }, onAbrirCategorias),
             Opcion("Beneficiarios", "Personas y entidades a las que pagas", Icons.Rounded.People, { LControlTheme.colores.prestamo }, onAbrirBeneficiarios),

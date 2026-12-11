@@ -6,6 +6,7 @@ import com.lcontrol.finanzas.data.preferences.PreferenciasDataStore
 import com.lcontrol.finanzas.domain.repository.BeneficiarioRepositorio
 import com.lcontrol.finanzas.domain.repository.CategoriaRepositorio
 import com.lcontrol.finanzas.domain.repository.GastoRepositorio
+import com.lcontrol.finanzas.domain.repository.GastoRecurrenteRepositorio
 import com.lcontrol.finanzas.domain.repository.IngresoRepositorio
 import com.lcontrol.finanzas.domain.repository.PreferenciasRepositorio
 import com.lcontrol.finanzas.domain.repository.ResumenRepositorio
@@ -24,4 +25,5 @@ abstract class RepositorioModule {
     @Binds abstract fun beneficiarios(impl: BeneficiarioRepositorioImpl): BeneficiarioRepositorio
     @Binds abstract fun ingresos(impl: IngresoRepositorioImpl): IngresoRepositorio
     @Binds abstract fun gastos(impl: GastoRepositorioImpl): GastoRepositorio
+    @Binds abstract fun gastosRecurrentes(impl: GastoRecurrenteRepositorioImpl): GastoRecurrenteRepositorio
 }

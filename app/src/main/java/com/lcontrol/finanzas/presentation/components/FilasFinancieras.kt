@@ -21,7 +21,7 @@ fun FilaCompromiso(c: CompromisoDetalle, modifier: Modifier = Modifier, onClick:
     val esPrestamo = c.origen == OrigenCompromiso.CUOTA_PRESTAMO || c.origen == OrigenCompromiso.ABONO_PRESTAMO
     val partes = buildList {
         // Si la descripción ya es el beneficiario (valor por defecto) se muestra la categoría.
-        add(c.beneficiario?.takeIf { it != c.descripcion } ?: c.categoria)
+        (c.beneficiario?.takeIf { !it.equals(c.descripcion, true) } ?: c.categoria.takeIf { !it.equals(c.descripcion, true) })?.let { add(it) }
         add(
             when (c.estado) {
                 EstadoCompromiso.PAGADO -> "Pagado"

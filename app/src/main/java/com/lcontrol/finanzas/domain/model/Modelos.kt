@@ -85,5 +85,32 @@ data class BorradorIngresoRecurrente(
     val observaciones: String?,
 )
 
+/** Plantilla de gasto que se repite (gasto fijo). Sus períodos se materializan como compromisos. */
+data class GastoRecurrente(
+    val id: Long,
+    val nombre: String,
+    val categoriaId: Long,
+    val categoria: String,
+    val categoriaIcono: String?,
+    val beneficiarioId: Long?,
+    val beneficiario: String?,
+    val monto: Dinero,
+    val tipoMonto: TipoMonto,
+    val recurrencia: Recurrencia,
+    val estado: EstadoPlantilla,
+    val observaciones: String?,
+)
+
+data class BorradorGastoRecurrente(
+    val id: Long = 0,
+    val nombre: String,
+    val categoriaId: Long,
+    val beneficiarioId: Long?,
+    val monto: Dinero,
+    val tipoMonto: TipoMonto,
+    val recurrencia: Recurrencia,
+    val observaciones: String?,
+)
+
 /** Error de regla de negocio con mensaje listo para mostrar al usuario. */
 class ErrorNegocio(mensaje: String) : Exception(mensaje)

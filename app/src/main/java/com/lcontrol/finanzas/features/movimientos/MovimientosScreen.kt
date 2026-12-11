@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -142,6 +143,7 @@ fun MovimientosScreen(
     onNuevoIngreso: () -> Unit,
     onAbrirIngreso: (Long) -> Unit,
     onAbrirRecurrentes: () -> Unit,
+    onAbrirGastosFijos: () -> Unit,
     viewModel: MovimientosViewModel = hiltViewModel(),
 ) {
     val pestana by viewModel.pestana.collectAsStateWithLifecycle()
@@ -156,7 +158,7 @@ fun MovimientosScreen(
             BarraSuperior("Movimientos")
             PestanasLControl(listOf("Gastos", "Ingresos"), pestana, viewModel::cambiarPestana)
             SelectorMes(mes, viewModel::cambiarMes, Modifier.padding(horizontal = Espaciado.pantalla, vertical = Espaciado.m))
-            if (pestana == 0) ListaGastos(viewModel, onAbrirGasto) else ListaIngresos(viewModel, onAbrirIngreso, onAbrirRecurrentes)
+            if (pestana == 0) ListaGastos(viewModel, onAbrirGasto, onAbrirGastosFijos) else ListaIngresos(viewModel, onAbrirIngreso, onAbrirRecurrentes)
         }
         BotonAgregar(
             if (pestana == 0) "Gasto" else "Ingreso",
@@ -182,7 +184,7 @@ fun MovimientosScreen(
 }
 
 @Composable
-private fun ListaGastos(viewModel: MovimientosViewModel, onAbrir: (Long) -> Unit) {
+private fun ListaGastos(viewModel: MovimientosViewModel, onAbrir: (Long) -> Unit, onAbrirGastosFijos: () -> Unit) {
     val lista by viewModel.gastos.collectAsStateWithLifecycle()
     val filtro by viewModel.filtroGasto.collectAsStateWithLifecycle()
     val datos = lista ?: return
@@ -195,6 +197,7 @@ private fun ListaGastos(viewModel: MovimientosViewModel, onAbrir: (Long) -> Unit
                 "Por pagar" to (datos.map { it.saldo }.sumar() to c.pendiente),
             )
         }
+        item { TarjetaAcceso(Icons.Rounded.EventRepeat, c.gasto, "Gastos fijos", "Casa, luz, internet y pagos de cada mes", onAbrirGastosFijos) }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Espaciado.s)) {
                 FichaFiltro("Todos", filtro == null, { viewModel.filtroGasto.value = null })
@@ -239,18 +242,7 @@ private fun ListaIngresos(viewModel: MovimientosViewModel, onAbrir: (Long) -> Un
                 "Esperado" to (datos.filter { it.estado == EstadoIngreso.ESPERADO }.map { it.monto }.sumar() to c.pendiente),
             )
         }
-        item {
-            TarjetaLControl(Modifier.fillMaxWidth(), onClick = onAbrirRecurrentes, relleno = Espaciado.m) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconoCircular(Icons.Rounded.EventRepeat, c.ingreso)
-                    Column(Modifier.weight(1f).padding(horizontal = Espaciado.m)) {
-                        Text("Ingresos recurrentes", style = MaterialTheme.typography.titleSmall)
-                        Text("Sueldo, quincenas y entradas fijas", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
+        item { TarjetaAcceso(Icons.Rounded.EventRepeat, c.ingreso, "Ingresos recurrentes", "Sueldo, quincenas y entradas fijas", onAbrirRecurrentes) }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Espaciado.s)) {
                 FichaFiltro("Todos", filtro == null, { viewModel.filtroIngreso.value = null })
@@ -304,6 +296,21 @@ private fun Resumen(vararg valores: Pair<String, Pair<Dinero, ColorSemantico>>) 
                     Text(par.first.formatear(), style = EstilosImporte.lista, color = par.second.contenido, maxLines = 1)
                 }
             }
+        }
+    }
+}
+
+/** Acceso a la pantalla de plantillas recurrentes desde la lista del mes. */
+@Composable
+private fun TarjetaAcceso(icono: ImageVector, color: ColorSemantico, titulo: String, detalle: String, onClick: () -> Unit) {
+    TarjetaLControl(Modifier.fillMaxWidth(), onClick = onClick, relleno = Espaciado.m) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconoCircular(icono, color)
+            Column(Modifier.weight(1f).padding(horizontal = Espaciado.m)) {
+                Text(titulo, style = MaterialTheme.typography.titleSmall)
+                Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

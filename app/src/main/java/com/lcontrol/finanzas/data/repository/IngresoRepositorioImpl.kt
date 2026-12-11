@@ -182,7 +182,7 @@ class IngresoRepositorioImpl @Inject constructor(
         var creados = 0
         for (p in recurrenteDao.obtenerPorEstado(EstadoPlantilla.ACTIVO)) {
             val ultima = dao.ultimaFechaGenerada(p.id)
-            val desde = listOfNotNull(p.fechaInicio, p.generarDesde, ultima?.plusDays(1)).max()
+            val desde = desdeGeneracion(p.fechaInicio, p.generarDesde, ultima, hoy)
             val fechas = GeneradorFechas.fechasEntre(p.recurrencia(), desde, horizonte)
             if (fechas.isEmpty()) continue
             val t = ahora()

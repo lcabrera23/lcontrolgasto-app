@@ -27,6 +27,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class RutaFormIngreso(val id: Long = 0)
 @Serializable data object RutaIngresosRecurrentes
 @Serializable data class RutaFormIngresoRecurrente(val id: Long = 0)
+@Serializable data object RutaGastosRecurrentes
+@Serializable data class RutaFormGastoRecurrente(val id: Long = 0)
 
 /** Destinos de la barra de navegación inferior. */
 enum class DestinoPrincipal(val ruta: Any, val etiqueta: String, val icono: ImageVector) {
