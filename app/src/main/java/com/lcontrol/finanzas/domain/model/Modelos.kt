@@ -2,6 +2,7 @@ package com.lcontrol.finanzas.domain.model
 
 import com.lcontrol.finanzas.core.dinero.Dinero
 import com.lcontrol.finanzas.core.dinero.formatear
+import com.lcontrol.finanzas.domain.calculo.CalculadoraPrestamo
 import com.lcontrol.finanzas.domain.calculo.Recurrencia
 import java.time.LocalDate
 
@@ -110,6 +111,48 @@ data class BorradorGastoRecurrente(
     val monto: Dinero,
     val tipoMonto: TipoMonto,
     val recurrencia: Recurrencia,
+    val observaciones: String?,
+)
+
+/** Deuda con una persona o entidad. Solo sus cuotas y abonos (compromisos) cuentan en el dashboard. */
+data class Prestamo(
+    val id: Long,
+    val descripcion: String,
+    val beneficiarioId: Long,
+    val beneficiario: String,
+    val categoriaId: Long,
+    val categoria: String,
+    val montoInicial: Dinero?,
+    val fechaPrestamo: LocalDate,
+    val cuota: Dinero,
+    val recurrencia: Recurrencia,
+    /** Estado guardado; si ya se abonó todo se muestra como SALDADO. */
+    val estado: EstadoPrestamo,
+    val observaciones: String?,
+    val situacion: CalculadoraPrestamo.Situacion,
+) {
+    val estadoVisible get() = if (situacion.saldado) EstadoPrestamo.SALDADO else estado
+}
+
+data class BorradorPrestamo(
+    val id: Long = 0,
+    val descripcion: String,
+    val beneficiarioId: Long,
+    val categoriaId: Long,
+    val montoInicial: Dinero?,
+    val fechaPrestamo: LocalDate,
+    val cuota: Dinero,
+    /** fechaInicio = vencimiento de la primera cuota. */
+    val recurrencia: Recurrencia,
+    val observaciones: String?,
+)
+
+/** Abono extraordinario: se guarda como compromiso ABONO_PRESTAMO ya pagado. */
+data class BorradorAbono(
+    val prestamoId: Long,
+    val monto: Dinero,
+    val fecha: LocalDate,
+    val metodo: MetodoPago?,
     val observaciones: String?,
 )
 

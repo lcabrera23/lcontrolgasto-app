@@ -44,6 +44,8 @@ import com.lcontrol.finanzas.features.ingresos.FormIngresoScreen
 import com.lcontrol.finanzas.features.ingresos.IngresosRecurrentesScreen
 import com.lcontrol.finanzas.features.movimientos.MovimientosScreen
 import com.lcontrol.finanzas.features.pagos.DetalleCompromisoScreen
+import com.lcontrol.finanzas.features.prestamos.DetallePrestamoScreen
+import com.lcontrol.finanzas.features.prestamos.FormPrestamoScreen
 import com.lcontrol.finanzas.features.prestamos.PrestamosScreen
 import com.lcontrol.finanzas.features.reportes.ReportesScreen
 import com.lcontrol.finanzas.presentation.theme.LControlTheme
@@ -86,7 +88,9 @@ fun LControlRaiz() {
                     onAbrirGastosFijos = { nav.navigate(RutaGastosRecurrentes) },
                 )
             }
-            composable<RutaPrestamos> { PrestamosScreen() }
+            composable<RutaPrestamos> {
+                PrestamosScreen(onNuevo = { nav.navigate(RutaFormPrestamo()) }, onAbrir = { nav.navigate(RutaPrestamo(it)) })
+            }
             composable<RutaReportes> { ReportesScreen() }
             navigation<GrafoMas>(startDestination = RutaMas) {
                 composable<RutaMas> {
@@ -103,6 +107,14 @@ fun LControlRaiz() {
                 composable<RutaBeneficiarios> { BeneficiariosScreen(onAtras = { nav.popBackStack() }) }
             }
             composable<RutaFormGasto> { FormGastoScreen(onTerminar = ::terminar) }
+            composable<RutaPrestamo> {
+                DetallePrestamoScreen(
+                    onAtras = { nav.popBackStack() },
+                    onEditar = { nav.navigate(RutaFormPrestamo(it)) },
+                    onAbrirCompromiso = { nav.navigate(RutaCompromiso(it)) },
+                )
+            }
+            composable<RutaFormPrestamo> { FormPrestamoScreen(onTerminar = ::terminar) }
             composable<RutaCompromiso> {
                 DetalleCompromisoScreen(onAtras = { nav.popBackStack() }, onEditar = { nav.navigate(RutaFormGasto(it)) })
             }

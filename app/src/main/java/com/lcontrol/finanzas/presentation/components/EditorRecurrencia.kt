@@ -64,11 +64,18 @@ fun Recurrencia.descripcion(): String = when (frecuencia) {
 
 /** Editor compartido por ingresos recurrentes, gastos recurrentes y préstamos. */
 @Composable
-fun EditorRecurrencia(estado: EstadoRecurrencia, onCambio: (EstadoRecurrencia) -> Unit, modifier: Modifier = Modifier, etiquetaDia: String = "Día de vencimiento") {
+fun EditorRecurrencia(
+    estado: EstadoRecurrencia,
+    onCambio: (EstadoRecurrencia) -> Unit,
+    modifier: Modifier = Modifier,
+    etiquetaDia: String = "Día de vencimiento",
+    etiquetaInicio: String = "Fecha de inicio",
+    frecuencias: List<Frecuencia> = Frecuencia.entries,
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Espaciado.m)) {
         SelectorOpciones(
             etiqueta = "Frecuencia",
-            opciones = Frecuencia.entries.map { OpcionSeleccion(it, it.etiqueta) },
+            opciones = frecuencias.map { OpcionSeleccion(it, it.etiqueta) },
             seleccion = estado.frecuencia,
             onSeleccion = { onCambio(estado.copy(frecuencia = it)) },
         )
@@ -103,7 +110,7 @@ fun EditorRecurrencia(estado: EstadoRecurrencia, onCambio: (EstadoRecurrencia) -
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        CampoFecha("Fecha de inicio", estado.fechaInicio, { it?.let { f -> onCambio(estado.copy(fechaInicio = f)) } })
+        CampoFecha(etiquetaInicio, estado.fechaInicio, { it?.let { f -> onCambio(estado.copy(fechaInicio = f)) } })
         CampoFecha("Fecha de finalización (opcional)", estado.fechaFin, { onCambio(estado.copy(fechaFin = it)) }, opcional = true)
     }
 }

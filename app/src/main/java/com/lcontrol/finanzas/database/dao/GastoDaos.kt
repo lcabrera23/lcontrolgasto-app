@@ -24,6 +24,14 @@ data class GastoRecurrenteConDetalle(
     val beneficiarioNombre: String?,
 )
 
+/** Préstamo con nombres y lo abonado (pagos de sus cuotas y abonos no anulados). */
+data class PrestamoConDetalle(
+    @Embedded val prestamo: PrestamoEntity,
+    val beneficiarioNombre: String,
+    val categoriaNombre: String,
+    val abonadoCentavos: Long,
+)
+
 @Dao
 interface CompromisoDao {
     @Query(
@@ -84,6 +92,17 @@ interface CompromisoDao {
     )
     suspend fun eliminarFuturosSinPagos(plantillaId: Long, desde: LocalDate): Int
 
+    /** Cuotas de un préstamo desde [desde] sin pagos: se replanifican al editar, pausar o abonar. */
+    @Query(
+        """DELETE FROM compromiso
+           WHERE prestamoId = :prestamoId AND origen = 'CUOTA_PRESTAMO' AND anulado = 0 AND fechaVencimiento >= :desde
+             AND NOT EXISTS(SELECT 1 FROM pago p WHERE p.compromisoId = compromiso.id)""",
+    )
+    suspend fun eliminarCuotasFuturasSinPagos(prestamoId: Long, desde: LocalDate): Int
+
+    @Query("SELECT claveGeneracion FROM compromiso WHERE prestamoId = :prestamoId AND claveGeneracion IS NOT NULL")
+    suspend fun clavesPrestamo(prestamoId: Long): List<String>
+
     /** Compromisos futuros sin abonos de una plantilla: los únicos que puede alterar una edición. */
     @Query(
         """SELECT c.* FROM compromiso c
@@ -122,6 +141,13 @@ interface PagoDao {
            WHERE c.prestamoId = :prestamoId AND c.anulado = 0""",
     )
     fun observarAbonadoPrestamo(prestamoId: Long): Flow<Long>
+
+    @Query(
+        """SELECT COALESCE(SUM(p.montoCentavos), 0) FROM pago p
+           INNER JOIN compromiso c ON c.id = p.compromisoId
+           WHERE c.prestamoId = :prestamoId AND c.anulado = 0""",
+    )
+    suspend fun totalAbonadoPrestamo(prestamoId: Long): Long
 
     @Query("SELECT * FROM pago WHERE id = :id")
     suspend fun obtener(id: Long): PagoEntity?
@@ -165,6 +191,19 @@ interface GastoRecurrenteDao {
 
 @Dao
 interface PrestamoDao {
+    @Query(
+        """SELECT p.*, b.nombre AS beneficiarioNombre, c.nombre AS categoriaNombre,
+                  COALESCE((SELECT SUM(pg.montoCentavos) FROM pago pg
+                            INNER JOIN compromiso co ON co.id = pg.compromisoId
+                            WHERE co.prestamoId = p.id AND co.anulado = 0), 0) AS abonadoCentavos
+           FROM prestamo p
+           INNER JOIN beneficiario b ON b.id = p.beneficiarioId
+           INNER JOIN categoria c ON c.id = p.categoriaId
+           WHERE (:id IS NULL OR p.id = :id)
+           ORDER BY CASE p.estado WHEN 'ACTIVO' THEN 0 WHEN 'PAUSADO' THEN 1 ELSE 2 END, b.nombre""",
+    )
+    fun observarConDetalle(id: Long? = null): Flow<List<PrestamoConDetalle>>
+
     @Query("SELECT * FROM prestamo ORDER BY estado, descripcion")
     fun observarTodos(): Flow<List<PrestamoEntity>>
 

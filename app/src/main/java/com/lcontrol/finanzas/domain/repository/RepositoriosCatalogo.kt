@@ -11,6 +11,10 @@ import com.lcontrol.finanzas.domain.model.BorradorGastoRecurrente
 import com.lcontrol.finanzas.domain.model.GastoRecurrente
 import com.lcontrol.finanzas.domain.model.BorradorPago
 import com.lcontrol.finanzas.domain.model.Pago
+import com.lcontrol.finanzas.domain.model.BorradorAbono
+import com.lcontrol.finanzas.domain.model.BorradorPrestamo
+import com.lcontrol.finanzas.domain.model.EstadoPrestamo
+import com.lcontrol.finanzas.domain.model.Prestamo
 import com.lcontrol.finanzas.domain.model.Ingreso
 import com.lcontrol.finanzas.domain.model.IngresoRecurrente
 import com.lcontrol.finanzas.domain.model.TipoCategoria
@@ -89,4 +93,20 @@ interface PagoRepositorio {
      * salvo que sea un gasto variable y [BorradorPago.ajustarMonto] esté activo. Los pagos no se borran.
      */
     suspend fun guardar(borrador: BorradorPago): Long
+}
+
+interface PrestamoRepositorio {
+    fun observar(): Flow<List<Prestamo>>
+    fun observarUno(id: Long): Flow<Prestamo?>
+    /** Cuotas y abonos del préstamo (sin anulados), por vencimiento. */
+    fun observarCuotas(id: Long): Flow<List<CompromisoDetalle>>
+    suspend fun obtener(id: Long): Prestamo?
+    /** Alta o edición; al editar se replanifican desde hoy las cuotas sin pagos. */
+    suspend fun guardar(borrador: BorradorPrestamo): Long
+    /** Solo ACTIVO o PAUSADO; SALDADO se calcula al cubrir el monto total. */
+    suspend fun cambiarEstado(id: Long, estado: EstadoPrestamo)
+    /** Abono fuera de las cuotas; nunca más de lo que se debe. Recorta las cuotas futuras. */
+    suspend fun registrarAbono(borrador: BorradorAbono): Long
+    /** Genera las cuotas pendientes de los préstamos activos (idempotente). */
+    suspend fun generarCuotas(): Int
 }

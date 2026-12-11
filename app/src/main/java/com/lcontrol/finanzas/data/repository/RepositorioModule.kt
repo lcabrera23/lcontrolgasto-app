@@ -9,6 +9,7 @@ import com.lcontrol.finanzas.domain.repository.GastoRepositorio
 import com.lcontrol.finanzas.domain.repository.GastoRecurrenteRepositorio
 import com.lcontrol.finanzas.domain.repository.IngresoRepositorio
 import com.lcontrol.finanzas.domain.repository.PagoRepositorio
+import com.lcontrol.finanzas.domain.repository.PrestamoRepositorio
 import com.lcontrol.finanzas.domain.repository.PreferenciasRepositorio
 import com.lcontrol.finanzas.domain.repository.ResumenRepositorio
 import dagger.Binds
@@ -28,4 +29,5 @@ abstract class RepositorioModule {
     @Binds abstract fun gastos(impl: GastoRepositorioImpl): GastoRepositorio
     @Binds abstract fun gastosRecurrentes(impl: GastoRecurrenteRepositorioImpl): GastoRecurrenteRepositorio
     @Binds abstract fun pagos(impl: PagoRepositorioImpl): PagoRepositorio
+    @Binds abstract fun prestamos(impl: PrestamoRepositorioImpl): PrestamoRepositorio
 }
