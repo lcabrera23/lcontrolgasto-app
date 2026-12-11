@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Compila el APK de release firmado y genera version.json listo para subir a tu servidor.
 
