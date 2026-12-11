@@ -1,0 +1,21 @@
+# Gradle / Android Studio
+.gradle/
+build/
+/app/build/
+/captures
+.externalNativeBuild/
+.cxx/
+.kotlin/
+*.iml
+.idea/
+local.properties
+
+# Firma de release y secretos (NUNCA versionar)
+*.jks
+*.keystore
+keystore.properties
+
+# Artefactos de publicación generados
+/dist/
+*.apk
+*.aab

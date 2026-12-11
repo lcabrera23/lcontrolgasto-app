@@ -1,0 +1,30 @@
+package com.lcontrol.finanzas.navigation
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Handshake
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.ui.graphics.vector.ImageVector
+import kotlinx.serialization.Serializable
+
+// Rutas tipadas de Navigation Compose
+@Serializable data object RutaInicio
+@Serializable data object RutaMovimientos
+@Serializable data object RutaPrestamos
+@Serializable data object RutaReportes
+@Serializable data object RutaMas
+
+/** Subgrafo de "Más": sus pantallas internas mantienen seleccionada la pestaña. */
+@Serializable data object GrafoMas
+@Serializable data object RutaApariencia
+
+/** Destinos de la barra de navegación inferior. */
+enum class DestinoPrincipal(val ruta: Any, val etiqueta: String, val icono: ImageVector) {
+    INICIO(RutaInicio, "Inicio", Icons.Rounded.Home),
+    MOVIMIENTOS(RutaMovimientos, "Movimientos", Icons.Rounded.SwapHoriz),
+    PRESTAMOS(RutaPrestamos, "Préstamos", Icons.Rounded.Handshake),
+    REPORTES(RutaReportes, "Reportes", Icons.Rounded.BarChart),
+    MAS(GrafoMas, "Más", Icons.Rounded.MoreHoriz),
+}

@@ -1,0 +1,144 @@
+package com.lcontrol.finanzas.database.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import com.lcontrol.finanzas.database.entities.CompromisoEntity
+import com.lcontrol.finanzas.database.entities.GastoRecurrenteEntity
+import com.lcontrol.finanzas.database.entities.PagoEntity
+import com.lcontrol.finanzas.database.entities.PrestamoEntity
+import com.lcontrol.finanzas.database.views.CompromisoDetalleView
+import com.lcontrol.finanzas.domain.model.EstadoPlantilla
+import com.lcontrol.finanzas.domain.model.EstadoPrestamo
+import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
+
+@Dao
+interface CompromisoDao {
+    @Query(
+        """SELECT * FROM v_compromiso_detalle
+           WHERE anulado = 0 AND fechaVencimiento BETWEEN :desde AND :hasta
+           ORDER BY fechaVencimiento, descripcion""",
+    )
+    fun observarEntre(desde: LocalDate, hasta: LocalDate): Flow<List<CompromisoDetalleView>>
+
+    /** Compromisos de períodos anteriores con saldo pendiente (arrastre). */
+    @Query(
+        """SELECT * FROM v_compromiso_detalle
+           WHERE anulado = 0 AND fechaVencimiento < :antesDe AND pagadoCentavos < montoCentavos
+           ORDER BY fechaVencimiento""",
+    )
+    fun observarAtrasados(antesDe: LocalDate): Flow<List<CompromisoDetalleView>>
+
+    @Query("SELECT * FROM v_compromiso_detalle WHERE id = :id")
+    fun observarDetalle(id: Long): Flow<CompromisoDetalleView?>
+
+    @Query("SELECT * FROM v_compromiso_detalle WHERE prestamoId = :prestamoId AND anulado = 0 ORDER BY fechaVencimiento")
+    fun observarPorPrestamo(prestamoId: Long): Flow<List<CompromisoDetalleView>>
+
+    @Query("SELECT * FROM compromiso WHERE id = :id")
+    suspend fun obtener(id: Long): CompromisoEntity?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertar(compromiso: CompromisoEntity): Long
+
+    /** Generados por plantilla/préstamo: claveGeneracion única => idempotente aunque se ejecute N veces. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertarGenerados(compromisos: List<CompromisoEntity>): List<Long>
+
+    @Update
+    suspend fun actualizar(compromiso: CompromisoEntity)
+
+    @Query("SELECT MAX(fechaVencimiento) FROM compromiso WHERE gastoRecurrenteId = :plantillaId")
+    suspend fun ultimaFechaRecurrente(plantillaId: Long): LocalDate?
+
+    @Query("SELECT MAX(fechaVencimiento) FROM compromiso WHERE prestamoId = :prestamoId AND origen = 'CUOTA_PRESTAMO'")
+    suspend fun ultimaFechaCuota(prestamoId: Long): LocalDate?
+
+    /** Suma de montos ya programados (cuotas + abonos) de un préstamo, pagados o no. */
+    @Query("SELECT COALESCE(SUM(montoCentavos), 0) FROM compromiso WHERE prestamoId = :prestamoId AND anulado = 0")
+    suspend fun montoProgramadoPrestamo(prestamoId: Long): Long
+
+    /** Compromisos futuros sin abonos de una plantilla: los únicos que puede alterar una edición. */
+    @Query(
+        """SELECT c.* FROM compromiso c
+           WHERE c.gastoRecurrenteId = :plantillaId AND c.anulado = 0 AND c.fechaVencimiento >= :desde
+             AND NOT EXISTS(SELECT 1 FROM pago p WHERE p.compromisoId = c.id)""",
+    )
+    suspend fun futurosSinPagos(plantillaId: Long, desde: LocalDate): List<CompromisoEntity>
+}
+
+@Dao
+interface PagoDao {
+    @Query("SELECT * FROM pago WHERE compromisoId = :compromisoId ORDER BY fecha DESC, id DESC")
+    fun observarPorCompromiso(compromisoId: Long): Flow<List<PagoEntity>>
+
+    @Query("SELECT COALESCE(SUM(montoCentavos), 0) FROM pago WHERE compromisoId = :compromisoId")
+    suspend fun totalPagado(compromisoId: Long): Long
+
+    @Query("SELECT COALESCE(SUM(montoCentavos), 0) FROM pago WHERE fecha BETWEEN :desde AND :hasta")
+    fun observarTotalEntre(desde: LocalDate, hasta: LocalDate): Flow<Long>
+
+    @Query("SELECT COALESCE(SUM(montoCentavos), 0) FROM pago WHERE fecha <= :hasta")
+    fun observarTotalHasta(hasta: LocalDate): Flow<Long>
+
+    @Query(
+        """SELECT COALESCE(SUM(p.montoCentavos), 0) FROM pago p
+           INNER JOIN compromiso c ON c.id = p.compromisoId
+           WHERE c.prestamoId = :prestamoId AND c.anulado = 0""",
+    )
+    fun observarAbonadoPrestamo(prestamoId: Long): Flow<Long>
+
+    @Query("SELECT * FROM pago WHERE id = :id")
+    suspend fun obtener(id: Long): PagoEntity?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertar(pago: PagoEntity): Long
+
+    @Update
+    suspend fun actualizar(pago: PagoEntity)
+
+    @Query("DELETE FROM pago WHERE id = :id")
+    suspend fun eliminar(id: Long)
+}
+
+@Dao
+interface GastoRecurrenteDao {
+    @Query("SELECT * FROM gasto_recurrente ORDER BY estado, nombre")
+    fun observarTodos(): Flow<List<GastoRecurrenteEntity>>
+
+    @Query("SELECT * FROM gasto_recurrente WHERE estado = :estado")
+    suspend fun obtenerPorEstado(estado: EstadoPlantilla = EstadoPlantilla.ACTIVO): List<GastoRecurrenteEntity>
+
+    @Query("SELECT * FROM gasto_recurrente WHERE id = :id")
+    suspend fun obtener(id: Long): GastoRecurrenteEntity?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertar(plantilla: GastoRecurrenteEntity): Long
+
+    @Update
+    suspend fun actualizar(plantilla: GastoRecurrenteEntity)
+}
+
+@Dao
+interface PrestamoDao {
+    @Query("SELECT * FROM prestamo ORDER BY estado, descripcion")
+    fun observarTodos(): Flow<List<PrestamoEntity>>
+
+    @Query("SELECT * FROM prestamo WHERE estado = :estado")
+    suspend fun obtenerPorEstado(estado: EstadoPrestamo = EstadoPrestamo.ACTIVO): List<PrestamoEntity>
+
+    @Query("SELECT * FROM prestamo WHERE id = :id")
+    suspend fun obtener(id: Long): PrestamoEntity?
+
+    @Query("SELECT * FROM prestamo WHERE id = :id")
+    fun observar(id: Long): Flow<PrestamoEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertar(prestamo: PrestamoEntity): Long
+
+    @Update
+    suspend fun actualizar(prestamo: PrestamoEntity)
+}
