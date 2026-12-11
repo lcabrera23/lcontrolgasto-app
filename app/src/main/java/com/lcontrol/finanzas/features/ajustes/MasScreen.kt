@@ -52,6 +52,7 @@ private data class Opcion(
 @Composable
 fun MasScreen(
     onAbrirApariencia: () -> Unit,
+    onAbrirNotificaciones: () -> Unit,
     onAbrirCategorias: () -> Unit,
     onAbrirBeneficiarios: () -> Unit,
     onAbrirIngresosRecurrentes: () -> Unit,
@@ -67,7 +68,7 @@ fun MasScreen(
         "Configuración" to listOf(
             Opcion("Apariencia", "Tema claro, oscuro o del sistema", Icons.Rounded.Palette, { LControlTheme.colores.ingreso }, onAbrirApariencia),
             Opcion("Seguridad", "PIN y huella", Icons.Rounded.Lock, { LControlTheme.colores.vencido }, null),
-            Opcion("Notificaciones", "Recordatorios de vencimientos", Icons.Rounded.Notifications, { LControlTheme.colores.pendiente }, null),
+            Opcion("Notificaciones", "Recordatorios de vencimientos", Icons.Rounded.Notifications, { LControlTheme.colores.pendiente }, onAbrirNotificaciones),
             Opcion("Respaldo", "Exportar y restaurar tus datos", Icons.Rounded.Backup, { LControlTheme.colores.informacion }, null),
             Opcion("Actualizaciones", "Versión ${BuildConfig.VERSION_NAME}", Icons.Rounded.SystemUpdate, { LControlTheme.colores.gasto }, null),
             Opcion("Acerca de", "100 % offline · tus datos solo en este teléfono", Icons.Rounded.Info, { LControlTheme.colores.informacion }, null),

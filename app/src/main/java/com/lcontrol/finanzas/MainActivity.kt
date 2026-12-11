@@ -20,6 +20,8 @@ import com.lcontrol.finanzas.domain.usecase.GenerarRecurrentesUseCase
 import com.lcontrol.finanzas.navigation.LControlRaiz
 import com.lcontrol.finanzas.presentation.theme.LControlTheme
 import com.lcontrol.finanzas.presentation.theme.esOscuro
+import com.lcontrol.finanzas.work.ProgramadorRecordatorios
+import kotlinx.coroutines.flow.first
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -64,6 +66,7 @@ class MainActivity : ComponentActivity() {
 class MainViewModel @Inject constructor(
     preferencias: PreferenciasRepositorio,
     generarRecurrentes: GenerarRecurrentesUseCase,
+    programador: ProgramadorRecordatorios,
 ) : ViewModel() {
     val modoTema: StateFlow<ModoTema> = preferencias.modoTema
         .stateIn(viewModelScope, SharingStarted.Eagerly, ModoTema.SISTEMA)
@@ -72,5 +75,6 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching { generarRecurrentes() }.onFailure { Log.e("LControl", "Error generando recurrentes", it) }
         }
+        viewModelScope.launch { programador.programar(preferencias.recordatorios.first()) }
     }
 }

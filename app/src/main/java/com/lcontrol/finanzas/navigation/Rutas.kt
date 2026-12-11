@@ -19,6 +19,7 @@ import kotlinx.serialization.Serializable
 /** Subgrafo de "Más": sus pantallas internas mantienen seleccionada la pestaña. */
 @Serializable data object GrafoMas
 @Serializable data object RutaApariencia
+@Serializable data object RutaNotificaciones
 @Serializable data object RutaCategorias
 @Serializable data object RutaBeneficiarios
 

@@ -6,3 +6,10 @@ enum class ModoTema(val etiqueta: String) {
     CLARO("Claro"),
     OSCURO("Oscuro"),
 }
+
+/** Cuándo avisar de vencimientos. [hora] 0–23; [diasAnticipacion] 0 = solo el mismo día. */
+data class ConfigRecordatorios(
+    val activos: Boolean = true,
+    val diasAnticipacion: Int = 1,
+    val hora: Int = 8,
+)

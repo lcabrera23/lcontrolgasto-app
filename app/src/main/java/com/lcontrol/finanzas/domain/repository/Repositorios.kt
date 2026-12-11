@@ -2,6 +2,7 @@ package com.lcontrol.finanzas.domain.repository
 
 import com.lcontrol.finanzas.domain.calculo.ResumenFinanciero
 import com.lcontrol.finanzas.domain.model.CompromisoDetalle
+import com.lcontrol.finanzas.domain.model.ConfigRecordatorios
 import com.lcontrol.finanzas.domain.model.ModoTema
 import kotlinx.coroutines.flow.Flow
 import com.lcontrol.finanzas.domain.calculo.ReporteFinanciero
@@ -30,4 +31,11 @@ interface ReporteRepositorio {
 interface PreferenciasRepositorio {
     val modoTema: Flow<ModoTema>
     suspend fun guardarModoTema(modo: ModoTema)
+
+    val recordatorios: Flow<ConfigRecordatorios>
+    suspend fun guardarRecordatorios(config: ConfigRecordatorios)
+
+    /** Último día en que se mostraron avisos, para no repetirlos el mismo día. */
+    suspend fun ultimoAviso(): LocalDate?
+    suspend fun guardarUltimoAviso(fecha: LocalDate)
 }
