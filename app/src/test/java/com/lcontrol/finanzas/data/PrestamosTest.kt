@@ -11,6 +11,8 @@ import com.lcontrol.finanzas.data.repository.BeneficiarioRepositorioImpl
 import com.lcontrol.finanzas.data.repository.CategoriaRepositorioImpl
 import com.lcontrol.finanzas.data.repository.PagoRepositorioImpl
 import com.lcontrol.finanzas.data.repository.PrestamoRepositorioImpl
+import com.lcontrol.finanzas.data.repository.ResumenRepositorioImpl
+import java.time.YearMonth
 import com.lcontrol.finanzas.database.LControlDatabase
 import com.lcontrol.finanzas.domain.calculo.Recurrencia
 import com.lcontrol.finanzas.domain.model.BorradorAbono
@@ -130,5 +132,17 @@ class PrestamosTest {
         prestamos.generarCuotas()
         assertEquals(11, cuotas(id).size) // marzo 2026 a enero 2027
         assertEquals(null, prestamos.observarUno(id).first()!!.situacion.saldo)
+    }
+
+    @Test fun `el resumen del mes cuenta la cuota y no la deuda completa`() = runBlocking<Unit> {
+        val id = nuevo()
+        val resumen = ResumenRepositorioImpl(db.compromisoDao(), db.ingresoDao(), db.pagoDao(), reloj)
+        assertEquals(Dinero(3_000_00), resumen.observarResumen(YearMonth.of(2026, 3)).first().gastosMes)
+
+        prestamos.registrarAbono(BorradorAbono(id, Dinero(1_000_00), reloj.hoy(), MetodoPago.EFECTIVO, null))
+        val marzo = resumen.observarResumen(YearMonth.of(2026, 3)).first()
+        // El abono es un pago real del mes; la cuota sigue siendo 3,000.
+        assertEquals(Dinero(4_000_00), marzo.gastosMes)
+        assertEquals(Dinero(1_000_00), marzo.abonadoPeriodo)
     }
 }

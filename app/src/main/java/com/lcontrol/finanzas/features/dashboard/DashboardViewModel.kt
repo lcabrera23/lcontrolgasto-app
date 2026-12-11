@@ -15,15 +15,22 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.YearMonth
 import javax.inject.Inject
 
+const val DIAS_POR_VENCER = 7L
+
 data class DashboardUiState(
     val mes: YearMonth,
     val resumen: ResumenFinanciero? = null,
     val compromisos: List<CompromisoDetalle> = emptyList(),
+    /** Solo en el mes actual: lo que vence en los próximos 7 días. */
+    val porVencer: List<CompromisoDetalle> = emptyList(),
+    /** Saldos pendientes de meses anteriores al seleccionado. */
+    val atrasados: List<CompromisoDetalle> = emptyList(),
 ) {
     val cargando: Boolean get() = resumen == null
 }
@@ -33,15 +40,26 @@ data class DashboardUiState(
 class DashboardViewModel @Inject constructor(
     private val resumenRepositorio: ResumenRepositorio,
     private val preferencias: PreferenciasRepositorio,
-    reloj: Reloj,
+    private val reloj: Reloj,
 ) : ViewModel() {
 
     private val mes = MutableStateFlow(YearMonth.from(reloj.hoy()))
 
     val estado: StateFlow<DashboardUiState> = mes
         .flatMapLatest { m ->
-            combine(resumenRepositorio.observarResumen(m), resumenRepositorio.observarCompromisos(m)) { r, c ->
-                DashboardUiState(mes = m, resumen = r, compromisos = c)
+            val hoy = reloj.hoy()
+            val porVencer = if (m == YearMonth.from(hoy)) {
+                resumenRepositorio.observarPorVencer(hoy, hoy.plusDays(DIAS_POR_VENCER))
+            } else {
+                flowOf(emptyList())
+            }
+            combine(
+                resumenRepositorio.observarResumen(m),
+                resumenRepositorio.observarCompromisos(m),
+                porVencer,
+                resumenRepositorio.observarAtrasados(m),
+            ) { r, c, v, a ->
+                DashboardUiState(mes = m, resumen = r, compromisos = c, porVencer = v, atrasados = a)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardUiState(mes.value))

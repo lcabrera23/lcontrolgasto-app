@@ -103,6 +103,15 @@ fun DashboardScreen(
 
         if (estado.cargando) return@LazyColumn
 
+        if (estado.atrasados.isNotEmpty()) {
+            item { EncabezadoSeccion("Atrasados de meses anteriores") }
+            item { ListaCompromisos(estado.atrasados, onAbrirGasto) }
+        }
+        if (estado.porVencer.isNotEmpty()) {
+            item { EncabezadoSeccion("Vencen en los próximos $DIAS_POR_VENCER días") }
+            item { ListaCompromisos(estado.porVencer, onAbrirGasto) }
+        }
+
         item {
             EncabezadoSeccion("Compromisos del mes", accion = if (estado.compromisos.isNotEmpty()) "Ver todos" else null, onAccion = onVerMovimientos)
         }
@@ -118,15 +127,7 @@ fun DashboardScreen(
                 }
             }
         } else {
-            item {
-                TarjetaLControl(Modifier.fillMaxWidth(), relleno = Espaciado.s) {
-                    val visibles = estado.compromisos.take(MAX_COMPROMISOS_INICIO)
-                    visibles.forEachIndexed { i, c ->
-                        FilaCompromiso(c, onClick = { onAbrirGasto(c.id) })
-                        if (i < visibles.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    }
-                }
-            }
+            item { ListaCompromisos(estado.compromisos.take(MAX_COMPROMISOS_INICIO), onAbrirGasto) }
         }
     }
 }
@@ -179,3 +180,13 @@ private fun LineaImporte(etiqueta: String, monto: Dinero, color: Color = Materia
     }
 }
 
+
+@Composable
+private fun ListaCompromisos(lista: List<CompromisoDetalle>, onAbrir: (Long) -> Unit) {
+    TarjetaLControl(Modifier.fillMaxWidth(), relleno = Espaciado.s) {
+        lista.forEachIndexed { i, c ->
+            FilaCompromiso(c, onClick = { onAbrir(c.id) })
+            if (i < lista.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+    }
+}

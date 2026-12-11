@@ -55,6 +55,18 @@ class ResumenRepositorioImpl @Inject constructor(
         }
     }
 
+    override fun observarPorVencer(desde: LocalDate, hasta: LocalDate): Flow<List<CompromisoDetalle>> =
+        compromisoDao.observarEntre(desde, hasta).map { lista ->
+            val hoy = reloj.hoy()
+            lista.map { it.aDominio(hoy) }.filter { it.saldo.esPositivo }
+        }
+
+    override fun observarAtrasados(mes: YearMonth): Flow<List<CompromisoDetalle>> =
+        compromisoDao.observarAtrasados(mes.primerDia).map { lista ->
+            val hoy = reloj.hoy()
+            lista.map { it.aDominio(hoy) }
+        }
+
     override fun observarCompromisos(mes: YearMonth): Flow<List<CompromisoDetalle>> =
         compromisoDao.observarEntre(mes.primerDia, mes.ultimoDia).map { lista ->
             val hoy = reloj.hoy()
