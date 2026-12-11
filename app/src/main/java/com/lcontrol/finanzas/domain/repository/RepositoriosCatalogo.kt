@@ -9,6 +9,8 @@ import com.lcontrol.finanzas.domain.model.CompromisoDetalle
 import com.lcontrol.finanzas.domain.model.EstadoPlantilla
 import com.lcontrol.finanzas.domain.model.BorradorGastoRecurrente
 import com.lcontrol.finanzas.domain.model.GastoRecurrente
+import com.lcontrol.finanzas.domain.model.BorradorPago
+import com.lcontrol.finanzas.domain.model.Pago
 import com.lcontrol.finanzas.domain.model.Ingreso
 import com.lcontrol.finanzas.domain.model.IngresoRecurrente
 import com.lcontrol.finanzas.domain.model.TipoCategoria
@@ -75,4 +77,16 @@ interface GastoRecurrenteRepositorio {
     suspend fun cambiarEstado(id: Long, estado: EstadoPlantilla)
     /** Genera los compromisos pendientes de todas las plantillas activas (idempotente). */
     suspend fun generarCompromisos(): Int
+}
+
+interface PagoRepositorio {
+    /** Compromiso con su estado calculado (incluye anulados, para ver su historial). */
+    fun observarCompromiso(id: Long): Flow<CompromisoDetalle?>
+    fun observarPagos(compromisoId: Long): Flow<List<Pago>>
+    suspend fun obtener(id: Long): Pago?
+    /**
+     * Registra o corrige un pago. Nunca permite pagar más del saldo: lanza [com.lcontrol.finanzas.domain.model.ErrorExcedeSaldo]
+     * salvo que sea un gasto variable y [BorradorPago.ajustarMonto] esté activo. Los pagos no se borran.
+     */
+    suspend fun guardar(borrador: BorradorPago): Long
 }

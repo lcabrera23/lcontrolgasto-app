@@ -90,5 +90,7 @@ internal fun CompromisoDetalleView.aDominio(hoy: LocalDate): CompromisoDetalle {
         estado = CalculadoraEstado.estado(monto, pagado, fechaVencimiento, hoy),
         prestamoId = prestamoId,
         gastoRecurrenteId = gastoRecurrenteId,
+        observaciones = observaciones,
+        anulado = anulado,
     )
 }

@@ -1,6 +1,7 @@
 package com.lcontrol.finanzas.domain.model
 
 import com.lcontrol.finanzas.core.dinero.Dinero
+import com.lcontrol.finanzas.core.dinero.formatear
 import com.lcontrol.finanzas.domain.calculo.Recurrencia
 import java.time.LocalDate
 
@@ -112,5 +113,33 @@ data class BorradorGastoRecurrente(
     val observaciones: String?,
 )
 
+/** Abono registrado a un compromiso. */
+data class Pago(
+    val id: Long,
+    val compromisoId: Long,
+    val fecha: LocalDate,
+    val monto: Dinero,
+    val metodo: MetodoPago?,
+    val observaciones: String?,
+)
+
+data class BorradorPago(
+    val id: Long = 0,
+    val compromisoId: Long,
+    val monto: Dinero,
+    val fecha: LocalDate,
+    val metodo: MetodoPago?,
+    val observaciones: String?,
+    /** Solo gastos variables: si el pago supera el saldo, sube el monto del compromiso para cubrirlo. */
+    val ajustarMonto: Boolean = false,
+)
+
 /** Error de regla de negocio con mensaje listo para mostrar al usuario. */
-class ErrorNegocio(mensaje: String) : Exception(mensaje)
+open class ErrorNegocio(mensaje: String) : Exception(mensaje)
+
+/**
+ * El pago supera el saldo. [permiteAjuste] indica si es un gasto variable cuyo monto puede
+ * actualizarse a [montoAjustado] para que el pago quepa.
+ */
+class ErrorExcedeSaldo(val saldo: Dinero, val montoAjustado: Dinero, val permiteAjuste: Boolean) :
+    ErrorNegocio("El pago supera lo que resta (${saldo.formatear()}). No se permiten pagos de más.")

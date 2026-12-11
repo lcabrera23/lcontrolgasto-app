@@ -22,4 +22,6 @@ data class CompromisoDetalle(
     val estado: EstadoCompromiso,
     val prestamoId: Long?,
     val gastoRecurrenteId: Long?,
+    val observaciones: String? = null,
+    val anulado: Boolean = false,
 )

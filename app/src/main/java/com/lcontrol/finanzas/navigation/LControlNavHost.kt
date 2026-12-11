@@ -43,6 +43,7 @@ import com.lcontrol.finanzas.features.ingresos.FormIngresoRecurrenteScreen
 import com.lcontrol.finanzas.features.ingresos.FormIngresoScreen
 import com.lcontrol.finanzas.features.ingresos.IngresosRecurrentesScreen
 import com.lcontrol.finanzas.features.movimientos.MovimientosScreen
+import com.lcontrol.finanzas.features.pagos.DetalleCompromisoScreen
 import com.lcontrol.finanzas.features.prestamos.PrestamosScreen
 import com.lcontrol.finanzas.features.reportes.ReportesScreen
 import com.lcontrol.finanzas.presentation.theme.LControlTheme
@@ -72,13 +73,13 @@ fun LControlRaiz() {
             composable<RutaInicio> {
                 DashboardScreen(
                     onVerMovimientos = { navegarPestana(nav, RutaMovimientos) },
-                    onAbrirGasto = { nav.navigate(RutaFormGasto(it)) },
+                    onAbrirGasto = { nav.navigate(RutaCompromiso(it)) },
                 )
             }
             composable<RutaMovimientos> {
                 MovimientosScreen(
                     onNuevoGasto = { nav.navigate(RutaFormGasto()) },
-                    onAbrirGasto = { nav.navigate(RutaFormGasto(it)) },
+                    onAbrirGasto = { nav.navigate(RutaCompromiso(it)) },
                     onNuevoIngreso = { nav.navigate(RutaFormIngreso()) },
                     onAbrirIngreso = { nav.navigate(RutaFormIngreso(it)) },
                     onAbrirRecurrentes = { nav.navigate(RutaIngresosRecurrentes) },
@@ -102,6 +103,9 @@ fun LControlRaiz() {
                 composable<RutaBeneficiarios> { BeneficiariosScreen(onAtras = { nav.popBackStack() }) }
             }
             composable<RutaFormGasto> { FormGastoScreen(onTerminar = ::terminar) }
+            composable<RutaCompromiso> {
+                DetalleCompromisoScreen(onAtras = { nav.popBackStack() }, onEditar = { nav.navigate(RutaFormGasto(it)) })
+            }
             composable<RutaFormIngreso> { FormIngresoScreen(onTerminar = ::terminar) }
             composable<RutaIngresosRecurrentes> {
                 IngresosRecurrentesScreen(
