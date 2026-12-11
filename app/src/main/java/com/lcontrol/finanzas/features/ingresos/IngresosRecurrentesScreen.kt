@@ -90,7 +90,7 @@ fun IngresosRecurrentesScreen(
             BarraSuperior("Ingresos recurrentes", onAtras = onAtras)
             val datos = lista ?: return@Column
             if (datos.isEmpty()) {
-                EstadoVacio(Icons.Rounded.EventRepeat, "Sin ingresos recurrentes", "Registra tu sueldo o quincena y LControl creará cada mes el ingreso esperado para que solo lo confirmes.")
+                EstadoVacio(Icons.Rounded.EventRepeat, "Sin ingresos recurrentes", "Registra tu sueldo o quincena y LControlGasto creará cada mes el ingreso esperado para que solo lo confirmes.")
             } else {
                 LazyColumn(contentPadding = PaddingValues(start = Espaciado.pantalla, end = Espaciado.pantalla, top = Espaciado.s, bottom = 96.dp)) {
                     item {

@@ -39,6 +39,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.lcontrol.finanzas.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.Image
 import com.lcontrol.finanzas.core.dinero.Dinero
 import com.lcontrol.finanzas.core.dinero.formatear
 import com.lcontrol.finanzas.core.fecha.nombreLargo
@@ -49,19 +53,29 @@ import com.lcontrol.finanzas.presentation.theme.Espaciado
 import com.lcontrol.finanzas.presentation.theme.LControlTheme
 import java.time.YearMonth
 
-/** Logotipo tipográfico: "L" en verde de marca + "Control". */
+/** Logotipo: icono de la app + "LControlGasto" con la "L" en verde de marca. */
 @Composable
 fun LogoLControl(modifier: Modifier = Modifier, conLema: Boolean = false) {
-    Column(modifier) {
-        Text(
-            buildAnnotatedString {
-                withStyle(SpanStyle(color = LControlTheme.colores.marca)) { append("L") }
-                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onBackground)) { append("Control") }
-            },
-            style = MaterialTheme.typography.headlineSmall,
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Image(
+            painter = painterResource(R.drawable.logo_lcontrol),
+            contentDescription = null,
+            modifier = Modifier.size(if (conLema) 44.dp else 36.dp).clip(RoundedCornerShape(10.dp)),
         )
-        if (conLema) {
-            Text("Control de Gastos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(Espaciado.s))
+        Column {
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = LControlTheme.colores.marca)) { append("L") }
+                    withStyle(SpanStyle(color = MaterialTheme.colorScheme.onBackground)) { append("Control") }
+                    withStyle(SpanStyle(color = LControlTheme.colores.marca)) { append("Gasto") }
+                },
+                style = MaterialTheme.typography.headlineSmall,
+                maxLines = 1,
+            )
+            if (conLema) {
+                Text("Control de Gastos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
