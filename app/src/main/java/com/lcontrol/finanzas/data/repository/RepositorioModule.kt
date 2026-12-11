@@ -13,6 +13,8 @@ import com.lcontrol.finanzas.domain.repository.PrestamoRepositorio
 import com.lcontrol.finanzas.domain.repository.PreferenciasRepositorio
 import com.lcontrol.finanzas.domain.repository.ResumenRepositorio
 import com.lcontrol.finanzas.domain.repository.ReporteRepositorio
+import com.lcontrol.finanzas.domain.repository.RespaldoRepositorio
+import com.lcontrol.finanzas.data.backup.RespaldoRepositorioImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -32,4 +34,5 @@ abstract class RepositorioModule {
     @Binds abstract fun pagos(impl: PagoRepositorioImpl): PagoRepositorio
     @Binds abstract fun prestamos(impl: PrestamoRepositorioImpl): PrestamoRepositorio
     @Binds abstract fun reportes(impl: ReporteRepositorioImpl): ReporteRepositorio
+    @Binds abstract fun respaldo(impl: RespaldoRepositorioImpl): RespaldoRepositorio
 }

@@ -1,5 +1,10 @@
+@file:UseSerializers(FechaSerializer::class)
+
 package com.lcontrol.finanzas.database.entities
 
+import com.lcontrol.finanzas.database.converters.FechaSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
@@ -14,6 +19,7 @@ import java.util.UUID
         Index(value = ["nombre", "tipo"], unique = true),
     ],
 )
+@Serializable
 data class CategoriaEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val uuid: String = UUID.randomUUID().toString(),
@@ -35,6 +41,7 @@ data class CategoriaEntity(
         Index(value = ["nombre"], unique = true),
     ],
 )
+@Serializable
 data class BeneficiarioEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val uuid: String = UUID.randomUUID().toString(),

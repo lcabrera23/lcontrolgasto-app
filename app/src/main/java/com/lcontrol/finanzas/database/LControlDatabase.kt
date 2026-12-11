@@ -12,6 +12,7 @@ import com.lcontrol.finanzas.database.dao.IngresoDao
 import com.lcontrol.finanzas.database.dao.IngresoRecurrenteDao
 import com.lcontrol.finanzas.database.dao.PagoDao
 import com.lcontrol.finanzas.database.dao.ReporteDao
+import com.lcontrol.finanzas.database.dao.RespaldoDao
 import com.lcontrol.finanzas.database.dao.PrestamoDao
 import com.lcontrol.finanzas.database.entities.BeneficiarioEntity
 import com.lcontrol.finanzas.database.entities.CategoriaEntity
@@ -53,6 +54,7 @@ abstract class LControlDatabase : RoomDatabase() {
     abstract fun compromisoDao(): CompromisoDao
     abstract fun pagoDao(): PagoDao
     abstract fun reporteDao(): ReporteDao
+    abstract fun respaldoDao(): RespaldoDao
 
     companion object {
         const val NOMBRE_ARCHIVO = "lcontrol.db"

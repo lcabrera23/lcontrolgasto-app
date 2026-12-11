@@ -34,6 +34,7 @@ import androidx.navigation.compose.rememberNavController
 import com.lcontrol.finanzas.features.ajustes.AparienciaScreen
 import com.lcontrol.finanzas.features.ajustes.MasScreen
 import com.lcontrol.finanzas.features.ajustes.NotificacionesScreen
+import com.lcontrol.finanzas.features.ajustes.RespaldoScreen
 import com.lcontrol.finanzas.features.catalogos.BeneficiariosScreen
 import com.lcontrol.finanzas.features.catalogos.CategoriasScreen
 import com.lcontrol.finanzas.features.dashboard.DashboardScreen
@@ -98,6 +99,7 @@ fun LControlRaiz() {
                     MasScreen(
                         onAbrirApariencia = { nav.navigate(RutaApariencia) },
                         onAbrirNotificaciones = { nav.navigate(RutaNotificaciones) },
+                        onAbrirRespaldo = { nav.navigate(RutaRespaldo) },
                         onAbrirCategorias = { nav.navigate(RutaCategorias) },
                         onAbrirBeneficiarios = { nav.navigate(RutaBeneficiarios) },
                         onAbrirIngresosRecurrentes = { nav.navigate(RutaIngresosRecurrentes) },
@@ -106,6 +108,7 @@ fun LControlRaiz() {
                 }
                 composable<RutaApariencia> { AparienciaScreen(onAtras = { nav.popBackStack() }) }
                 composable<RutaNotificaciones> { NotificacionesScreen(onAtras = { nav.popBackStack() }) }
+                composable<RutaRespaldo> { RespaldoScreen(onAtras = { nav.popBackStack() }) }
                 composable<RutaCategorias> { CategoriasScreen(onAtras = { nav.popBackStack() }) }
                 composable<RutaBeneficiarios> { BeneficiariosScreen(onAtras = { nav.popBackStack() }) }
             }

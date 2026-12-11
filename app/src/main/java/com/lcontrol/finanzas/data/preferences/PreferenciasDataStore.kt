@@ -69,7 +69,16 @@ class PreferenciasDataStore @Inject constructor(
         context.dataStore.edit { it[CLAVE_ULTIMO_AVISO] = fecha.toEpochDay() }
     }
 
+    override val ultimoRespaldo: Flow<LocalDate?> = datos
+        .map { p -> p[CLAVE_ULTIMO_RESPALDO]?.let(LocalDate::ofEpochDay) }
+        .distinctUntilChanged()
+
+    override suspend fun guardarUltimoRespaldo(fecha: LocalDate) {
+        context.dataStore.edit { it[CLAVE_ULTIMO_RESPALDO] = fecha.toEpochDay() }
+    }
+
     private companion object {
+        val CLAVE_ULTIMO_RESPALDO = longPreferencesKey("respaldo_ultimo")
         val CLAVE_TEMA = stringPreferencesKey("modo_tema")
         val CLAVE_AVISOS = booleanPreferencesKey("avisos_activos")
         val CLAVE_DIAS = intPreferencesKey("avisos_dias")

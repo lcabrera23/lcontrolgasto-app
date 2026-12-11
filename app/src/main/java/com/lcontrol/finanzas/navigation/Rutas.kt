@@ -20,6 +20,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object GrafoMas
 @Serializable data object RutaApariencia
 @Serializable data object RutaNotificaciones
+@Serializable data object RutaRespaldo
 @Serializable data object RutaCategorias
 @Serializable data object RutaBeneficiarios
 

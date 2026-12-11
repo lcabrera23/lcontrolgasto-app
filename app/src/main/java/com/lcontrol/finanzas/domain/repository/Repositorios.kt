@@ -38,4 +38,8 @@ interface PreferenciasRepositorio {
     /** Último día en que se mostraron avisos, para no repetirlos el mismo día. */
     suspend fun ultimoAviso(): LocalDate?
     suspend fun guardarUltimoAviso(fecha: LocalDate)
+
+    /** Fecha del último respaldo creado, para recordar hacer uno si pasan más de 30 días. */
+    val ultimoRespaldo: Flow<LocalDate?>
+    suspend fun guardarUltimoRespaldo(fecha: LocalDate)
 }

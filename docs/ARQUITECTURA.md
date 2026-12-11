@@ -143,8 +143,8 @@ Gate de bloqueo (PIN/biometría) antes del NavHost cuando está activo. Detalles
 **Validación**: montos > 0 y ≤ 999,999,999.99; fechaFin ≥ fechaInicio; días 1–31; nombres no vacíos ni duplicados (NOCASE).
 
 ## 10. Respaldo, CSV y seguridad
-- **Respaldo** `.lcbak`: ZIP con `manifest.json` (app, schemaVersion, fecha, conteos, SHA-256 por archivo) + un JSON por tabla, cifrado con **AES-256-GCM**, clave derivada de contraseña con PBKDF2-HMAC-SHA256 (≥ 210k iteraciones, salt aleatorio). Guardado vía `ACTION_CREATE_DOCUMENT` (SAF); restauración vía `ACTION_OPEN_DOCUMENT`.
-- **Restaurar**: descifrar → validar manifest/hash/schemaVersion/FKs en memoria → vista previa (conteos) → confirmación → reemplazo total en una única transacción (respaldo previo automático en almacenamiento privado para revertir). Upsert por `uuid` ⇒ sin duplicados.
+- **Respaldo** `.lcbak`: cabecera `LCBAK` + versión + iteraciones + sal (16 B) + IV (12 B), seguida de un JSON comprimido (gzip) con metadatos (formato, esquema, versión de la app, fecha) y todas las tablas. Se cifra con **AES-256-GCM**, con la clave derivada de la contraseña mediante PBKDF2-HMAC-SHA256 (210 000 iteraciones, sal aleatoria). La cabecera va como dato autenticado, así que la etiqueta GCM detecta tanto una contraseña incorrecta como cualquier alteración: por eso no hacen falta hashes aparte. Se guarda vía `ACTION_CREATE_DOCUMENT` (SAF) y se restaura vía `ACTION_OPEN_DOCUMENT`.
+- **Restaurar**: descifrar → validar formato, esquema y referencias en memoria → vista previa con conteos → confirmación → borrar e insertar todas las tablas en una única transacción. Se conservan los ids originales, así que no hay duplicados, y si algo falla no se cambia nada.
 - **CSV**: movimientos (ingresos, compromisos, pagos) UTF-8 con BOM, compatible con Excel; sin xlsx (evita Apache POI, ~10 MB).
 - Último respaldo mostrado en Ajustes y recordatorio si > 30 días.
 - **SQLCipher**: passphrase aleatoria de 32 bytes, envuelta con clave AES del Android Keystore y guardada cifrada en almacenamiento privado. (Se documenta que Room por sí solo no cifra.)

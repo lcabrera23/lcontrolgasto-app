@@ -1,5 +1,10 @@
+@file:UseSerializers(FechaSerializer::class)
+
 package com.lcontrol.finanzas.database.entities
 
+import com.lcontrol.finanzas.database.converters.FechaSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -26,6 +31,7 @@ import java.util.UUID
     ],
     indices = [Index(value = ["uuid"], unique = true), Index("categoriaId"), Index("beneficiarioId")],
 )
+@Serializable
 data class GastoRecurrenteEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val uuid: String = UUID.randomUUID().toString(),
@@ -57,6 +63,7 @@ data class GastoRecurrenteEntity(
     ],
     indices = [Index(value = ["uuid"], unique = true), Index("beneficiarioId"), Index("categoriaId")],
 )
+@Serializable
 data class PrestamoEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val uuid: String = UUID.randomUUID().toString(),
@@ -102,6 +109,7 @@ data class PrestamoEntity(
         Index("fechaVencimiento"),
     ],
 )
+@Serializable
 data class CompromisoEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val uuid: String = UUID.randomUUID().toString(),
@@ -131,6 +139,7 @@ data class CompromisoEntity(
     ],
     indices = [Index(value = ["uuid"], unique = true), Index("compromisoId"), Index("fecha")],
 )
+@Serializable
 data class PagoEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val uuid: String = UUID.randomUUID().toString(),
