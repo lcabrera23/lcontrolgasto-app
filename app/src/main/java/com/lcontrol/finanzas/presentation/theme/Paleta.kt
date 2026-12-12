@@ -13,6 +13,9 @@ internal object Paleta {
     val VerdeFinancieroOscuro = Color(0xFF0E9F55)
     /** Fondo de la tarjeta de balance: verde profundo para que el texto blanco se lea sin cansar. */
     val VerdeProfundo = Color(0xFF0A7A42)
+    /** Tarjeta de balance en negativo: rojo profundo con el mismo texto blanco suave. */
+    val RojoProfundo = Color(0xFF8E1B1B)
+    val RojoBalance = Color(0xFFC62828)
     /** Blanco suave (ligeramente verdoso) para texto sobre verde. */
     val BlancoSuave = Color(0xFFEFF8F2)
     val Blanco = Color(0xFFFFFFFF)

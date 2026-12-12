@@ -101,7 +101,7 @@ fun TarjetaIndicador(
     }
 }
 
-/** Tarjeta principal del dashboard: balance disponible sobre el verde de marca. */
+/** Tarjeta principal del dashboard: verde de marca, o roja si el balance es negativo. */
 @Composable
 fun TarjetaBalance(
     titulo: String,
@@ -112,7 +112,11 @@ fun TarjetaBalance(
     pie: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val colores = LControlTheme.colores
-    val fondo = Brush.linearGradient(listOf(Paleta.VerdeProfundo, colores.marcaOscura))
+    val fondo = if (monto.esNegativo) {
+        Brush.linearGradient(listOf(Paleta.RojoProfundo, Paleta.RojoBalance))
+    } else {
+        Brush.linearGradient(listOf(Paleta.VerdeProfundo, colores.marcaOscura))
+    }
     val texto = Paleta.BlancoSuave
     Column(
         modifier = modifier
