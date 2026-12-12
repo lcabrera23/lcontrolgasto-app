@@ -1,6 +1,7 @@
 package com.lcontrol.finanzas.features.seguridad
 
 import androidx.compose.foundation.layout.Arrangement
+import com.lcontrol.finanzas.presentation.components.avisar
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -132,7 +133,7 @@ fun SeguridadScreen(onAtras: () -> Unit, viewModel: SeguridadViewModel = hiltVie
     val hoja by viewModel.hoja.collectAsStateWithLifecycle()
     val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(mensaje) { mensaje?.let { snackbar.showSnackbar(it); viewModel.mensaje.value = null } }
+    LaunchedEffect(mensaje) { mensaje?.let { snackbar.avisar(it); viewModel.mensaje.value = null } }
     val actividad = LocalContext.current as? FragmentActivity
     val hayHuella = actividad != null && biometriaDisponible(actividad)
 

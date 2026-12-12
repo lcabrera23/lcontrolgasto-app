@@ -1,6 +1,7 @@
 package com.lcontrol.finanzas.features.pagos
 
 import androidx.compose.foundation.layout.Arrangement
+import com.lcontrol.finanzas.presentation.components.avisar
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -52,6 +53,7 @@ import com.lcontrol.finanzas.navigation.RutaCompromiso
 import com.lcontrol.finanzas.presentation.components.BarraProgreso
 import com.lcontrol.finanzas.presentation.components.BarraSuperior
 import com.lcontrol.finanzas.presentation.components.BotonPrincipal
+import com.lcontrol.finanzas.presentation.components.BotonSecundario
 import com.lcontrol.finanzas.presentation.components.CampoFecha
 import com.lcontrol.finanzas.presentation.components.CampoMonto
 import com.lcontrol.finanzas.presentation.components.CampoTexto
@@ -127,6 +129,15 @@ class DetalleCompromisoViewModel @Inject constructor(
         )
     }
 
+    /** "Marcar como pagado": abona todo lo que falta con fecha de hoy, sin abrir la hoja. */
+    fun pagarTodo() {
+        viewModelScope.launch {
+            runCatching { repositorio.pagarSaldo(id) }
+                .onSuccess { mensaje.value = "Marcado como pagado" }
+                .onFailure { mensaje.value = it.message }
+        }
+    }
+
     fun cambiarHoja(t: (HojaPagoUi) -> HojaPagoUi) = hoja.update { it?.let(t)?.copy(error = null) }
 
     fun cerrarHoja() {
@@ -175,7 +186,7 @@ fun DetalleCompromisoScreen(
     val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(mensaje) {
-        mensaje?.let { snackbar.showSnackbar(it); viewModel.mensaje.value = null }
+        mensaje?.let { snackbar.avisar(it); viewModel.mensaje.value = null }
     }
     // Si se eliminó desde el formulario de edición, no hay nada que mostrar.
     LaunchedEffect(s.cargado, s.compromiso) { if (s.cargado && s.compromiso == null) onAtras() }
@@ -234,8 +245,12 @@ fun DetalleCompromisoScreen(
                 }
             }
             if (!c.anulado && c.saldo.esPositivo) {
-                Box(Modifier.padding(Espaciado.pantalla).navigationBarsPadding()) {
-                    BotonPrincipal("Registrar pago", viewModel::nuevoPago)
+                Column(
+                    Modifier.padding(Espaciado.pantalla).navigationBarsPadding(),
+                    verticalArrangement = Arrangement.spacedBy(Espaciado.s),
+                ) {
+                    BotonPrincipal("Marcar como pagado (${c.saldo.formatear()})", viewModel::pagarTodo)
+                    BotonSecundario("Registrar abono parcial", viewModel::nuevoPago)
                 }
             }
         }

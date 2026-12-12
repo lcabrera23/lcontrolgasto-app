@@ -1,6 +1,7 @@
 package com.lcontrol.finanzas.features.movimientos
 
 import androidx.compose.foundation.horizontalScroll
+import com.lcontrol.finanzas.presentation.components.avisar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,6 @@ import androidx.compose.material.icons.rounded.EventRepeat
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -158,13 +158,13 @@ fun MovimientosScreen(
     val mes by viewModel.mes.collectAsStateWithLifecycle()
     val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(mensaje) { mensaje?.let { snackbar.showSnackbar(it); viewModel.mensaje.value = null } }
+    LaunchedEffect(mensaje) { mensaje?.let { snackbar.avisar(it); viewModel.mensaje.value = null } }
     val pagoRapido by viewModel.pagoRapido.collectAsStateWithLifecycle()
     AvisoPagoRapido(pagoRapido, snackbar, viewModel::deshacerPago) { viewModel.pagoRapido.value = null }
     val ingresoConfirmado by viewModel.ingresoConfirmado.collectAsStateWithLifecycle()
     LaunchedEffect(ingresoConfirmado) {
         val i = ingresoConfirmado ?: return@LaunchedEffect
-        val r = snackbar.showSnackbar("${i.descripcion}: recibido", actionLabel = "Deshacer", duration = SnackbarDuration.Long)
+        val r = snackbar.avisar("${i.descripcion}: recibido", "Deshacer")
         if (r == SnackbarResult.ActionPerformed) viewModel.deshacerConfirmacion(i)
         viewModel.ingresoConfirmado.value = null
     }

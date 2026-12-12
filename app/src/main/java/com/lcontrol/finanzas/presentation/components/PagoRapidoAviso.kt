@@ -1,6 +1,5 @@
 package com.lcontrol.finanzas.presentation.components
 
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -18,11 +17,7 @@ fun AvisoPagoRapido(
 ) {
     LaunchedEffect(pago) {
         val p = pago ?: return@LaunchedEffect
-        val r = snackbar.showSnackbar(
-            message = "${p.descripcion}: pagado ${p.monto.formatear()}",
-            actionLabel = "Deshacer",
-            duration = SnackbarDuration.Long,
-        )
+        val r = snackbar.avisar("${p.descripcion}: pagado ${p.monto.formatear()}", "Deshacer")
         if (r == SnackbarResult.ActionPerformed) onDeshacer(p)
         onVisto()
     }

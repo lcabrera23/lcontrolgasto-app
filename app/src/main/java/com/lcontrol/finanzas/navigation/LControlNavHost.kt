@@ -1,6 +1,7 @@
 package com.lcontrol.finanzas.navigation
 
 import com.lcontrol.finanzas.data.update.GestorActualizacion
+import com.lcontrol.finanzas.presentation.components.avisar
 import com.lcontrol.finanzas.features.ajustes.ActualizacionesScreen
 import com.lcontrol.finanzas.features.ajustes.AvisoActualizacion
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -70,7 +71,7 @@ fun LControlRaiz(actualizacion: GestorActualizacion) {
     /** Vuelve atrás y, si hay mensaje (guardado, eliminado…), lo muestra en la pantalla anterior. */
     fun terminar(mensaje: String?) {
         nav.popBackStack()
-        if (mensaje != null) alcance.launch { snackbar.showSnackbar(mensaje) }
+        if (mensaje != null) alcance.launch { snackbar.avisar(mensaje) }
     }
 
     AvisoActualizacion(actualizacion, onVer = { nav.navigate(RutaActualizaciones) { launchSingleTop = true } })

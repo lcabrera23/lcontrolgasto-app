@@ -1,6 +1,7 @@
 package com.lcontrol.finanzas.features.catalogos
 
 import androidx.compose.foundation.background
+import com.lcontrol.finanzas.presentation.components.avisar
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -124,7 +125,7 @@ fun CategoriasScreen(onAtras: () -> Unit, viewModel: CategoriasViewModel = hiltV
     val editor by viewModel.editor.collectAsStateWithLifecycle()
     val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(mensaje) { mensaje?.let { snackbar.showSnackbar(it); viewModel.mensaje.value = null } }
+    LaunchedEffect(mensaje) { mensaje?.let { snackbar.avisar(it); viewModel.mensaje.value = null } }
     val color = if (tipo == TipoCategoria.GASTO) LControlTheme.colores.gasto else LControlTheme.colores.ingreso
 
     Scaffold(

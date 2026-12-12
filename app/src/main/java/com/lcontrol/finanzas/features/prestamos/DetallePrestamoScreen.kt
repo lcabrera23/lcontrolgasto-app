@@ -1,6 +1,7 @@
 package com.lcontrol.finanzas.features.prestamos
 
 import androidx.compose.foundation.layout.Arrangement
+import com.lcontrol.finanzas.presentation.components.avisar
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,6 +45,8 @@ import com.lcontrol.finanzas.domain.model.EstadoPrestamo
 import com.lcontrol.finanzas.domain.model.MetodoPago
 import com.lcontrol.finanzas.domain.model.Prestamo
 import com.lcontrol.finanzas.domain.repository.PrestamoRepositorio
+import com.lcontrol.finanzas.domain.repository.PagoRepositorio
+import com.lcontrol.finanzas.domain.model.PagoRapido
 import com.lcontrol.finanzas.navigation.RutaPrestamo
 import com.lcontrol.finanzas.presentation.components.BarraProgreso
 import com.lcontrol.finanzas.presentation.components.BarraSuperior
@@ -52,6 +55,7 @@ import com.lcontrol.finanzas.presentation.components.CampoFecha
 import com.lcontrol.finanzas.presentation.components.CampoMonto
 import com.lcontrol.finanzas.presentation.components.CampoTexto
 import com.lcontrol.finanzas.presentation.components.EncabezadoSeccion
+import com.lcontrol.finanzas.presentation.components.AvisoPagoRapido
 import com.lcontrol.finanzas.presentation.components.FilaCompromiso
 import com.lcontrol.finanzas.presentation.components.HojaEdicion
 import com.lcontrol.finanzas.presentation.components.OpcionSeleccion
@@ -91,6 +95,7 @@ data class HojaAbonoUi(
 class DetallePrestamoViewModel @Inject constructor(
     estadoGuardado: SavedStateHandle,
     private val repositorio: PrestamoRepositorio,
+    private val pagoRepositorio: PagoRepositorio,
     private val reloj: Reloj,
 ) : ViewModel() {
 
@@ -102,6 +107,20 @@ class DetallePrestamoViewModel @Inject constructor(
 
     val hoja = MutableStateFlow<HojaAbonoUi?>(null)
     val mensaje = MutableStateFlow<String?>(null)
+    val pagoRapido = MutableStateFlow<PagoRapido?>(null)
+
+    /** ✓ en una cuota: la paga completa con fecha de hoy. */
+    fun pagar(compromisoId: Long) {
+        viewModelScope.launch {
+            runCatching { pagoRepositorio.pagarSaldo(compromisoId) }
+                .onSuccess { pagoRapido.value = it }
+                .onFailure { mensaje.value = it.message }
+        }
+    }
+
+    fun deshacerPago(p: PagoRapido) {
+        viewModelScope.launch { runCatching { pagoRepositorio.deshacerPagoRapido(p) }.onSuccess { mensaje.value = "Pago deshecho" } }
+    }
 
     fun abrirAbono() {
         hoja.value = HojaAbonoUi(fecha = reloj.hoy())
@@ -151,7 +170,9 @@ fun DetallePrestamoScreen(
     val hoja by viewModel.hoja.collectAsStateWithLifecycle()
     val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(mensaje) { mensaje?.let { snackbar.showSnackbar(it); viewModel.mensaje.value = null } }
+    LaunchedEffect(mensaje) { mensaje?.let { snackbar.avisar(it); viewModel.mensaje.value = null } }
+    val pagoRapido by viewModel.pagoRapido.collectAsStateWithLifecycle()
+    AvisoPagoRapido(pagoRapido, snackbar, viewModel::deshacerPago) { viewModel.pagoRapido.value = null }
     LaunchedEffect(s.cargado, s.prestamo) { if (s.cargado && s.prestamo == null) onAtras() }
 
     val p = s.prestamo
@@ -182,7 +203,7 @@ fun DetallePrestamoScreen(
                             )
                         }
                         s.cuotas.forEachIndexed { i, c ->
-                            FilaCompromiso(c, onClick = { onAbrirCompromiso(c.id) })
+                            FilaCompromiso(c, onClick = { onAbrirCompromiso(c.id) }, onPagar = { viewModel.pagar(c.id) })
                             if (i < s.cuotas.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         }
                     }

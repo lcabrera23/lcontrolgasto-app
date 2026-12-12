@@ -1,6 +1,7 @@
 package com.lcontrol.finanzas.features.dashboard
 
 import androidx.compose.foundation.layout.Arrangement
+import com.lcontrol.finanzas.presentation.components.avisar
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -70,7 +71,7 @@ fun DashboardScreen(
     val resumen = estado.resumen
     val snackbar = remember { SnackbarHostState() }
     val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
-    LaunchedEffect(mensaje) { mensaje?.let { snackbar.showSnackbar(it); viewModel.mensaje.value = null } }
+    LaunchedEffect(mensaje) { mensaje?.let { snackbar.avisar(it); viewModel.mensaje.value = null } }
     val pagoRapido by viewModel.pagoRapido.collectAsStateWithLifecycle()
     AvisoPagoRapido(pagoRapido, snackbar, viewModel::deshacerPago) { viewModel.pagoRapido.value = null }
     val pagar: (Long) -> Unit = viewModel::pagar

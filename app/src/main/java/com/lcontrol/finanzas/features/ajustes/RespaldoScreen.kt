@@ -1,6 +1,7 @@
 package com.lcontrol.finanzas.features.ajustes
 
 import android.content.Context
+import com.lcontrol.finanzas.presentation.components.avisar
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -213,7 +214,7 @@ fun RespaldoScreen(onAtras: () -> Unit, viewModel: RespaldoViewModel = hiltViewM
     val trabajando by viewModel.trabajando.collectAsStateWithLifecycle()
     val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(mensaje) { mensaje?.let { snackbar.showSnackbar(it); viewModel.mensaje.value = null } }
+    LaunchedEffect(mensaje) { mensaje?.let { snackbar.avisar(it); viewModel.mensaje.value = null } }
 
     val guardar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream"), viewModel::destinoElegido)
     val abrir = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), viewModel::archivoElegidoParaRestaurar)

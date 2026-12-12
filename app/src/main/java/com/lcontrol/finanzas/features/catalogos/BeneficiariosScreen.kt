@@ -1,6 +1,7 @@
 package com.lcontrol.finanzas.features.catalogos
 
 import androidx.compose.foundation.clickable
+import com.lcontrol.finanzas.presentation.components.avisar
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -112,7 +113,7 @@ fun BeneficiariosScreen(onAtras: () -> Unit, viewModel: BeneficiariosViewModel =
     val editor by viewModel.editor.collectAsStateWithLifecycle()
     val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(mensaje) { mensaje?.let { snackbar.showSnackbar(it); viewModel.mensaje.value = null } }
+    LaunchedEffect(mensaje) { mensaje?.let { snackbar.avisar(it); viewModel.mensaje.value = null } }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
