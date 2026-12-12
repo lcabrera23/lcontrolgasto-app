@@ -34,6 +34,7 @@ import com.lcontrol.finanzas.presentation.theme.ColorSemantico
 import com.lcontrol.finanzas.presentation.theme.EstilosImporte
 import com.lcontrol.finanzas.presentation.theme.Espaciado
 import com.lcontrol.finanzas.presentation.theme.LControlTheme
+import com.lcontrol.finanzas.presentation.theme.Paleta
 
 /**
  * Tarjeta base de LControl: superficie blanca con borde sutil en claro y superficie elevada en oscuro.
@@ -111,7 +112,8 @@ fun TarjetaBalance(
     pie: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val colores = LControlTheme.colores
-    val fondo = Brush.linearGradient(listOf(colores.marcaOscura, colores.marca))
+    val fondo = Brush.linearGradient(listOf(Paleta.VerdeProfundo, colores.marcaOscura))
+    val texto = Paleta.BlancoSuave
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -122,13 +124,13 @@ fun TarjetaBalance(
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Text(titulo, style = MaterialTheme.typography.titleMedium, color = colores.sobreMarca)
+                Text(titulo, style = MaterialTheme.typography.titleMedium, color = texto)
                 Spacer(Modifier.height(Espaciado.xs))
-                Text(monto.formatear(), style = EstilosImporte.destacado, color = colores.sobreMarca, maxLines = 1)
+                Text(monto.formatear(), style = EstilosImporte.destacado, color = texto, maxLines = 1)
             }
-            Icon(icono, contentDescription = null, tint = colores.sobreMarca.copy(alpha = 0.85f), modifier = Modifier.size(36.dp))
+            Icon(icono, contentDescription = null, tint = texto.copy(alpha = 0.85f), modifier = Modifier.size(36.dp))
         }
-        Text(subtitulo, style = MaterialTheme.typography.bodyMedium, color = colores.sobreMarca.copy(alpha = 0.85f))
+        Text(subtitulo, style = MaterialTheme.typography.bodyMedium, color = texto.copy(alpha = 0.85f))
         pie?.invoke(this)
     }
 }

@@ -186,7 +186,7 @@ class RepositoriosTest {
         val extra = ingresos.guardar(BorradorIngreso(0, "Extra", cat, null, Dinero(500), futuro, TipoIngreso.EXTRAORDINARIO, EstadoIngreso.ESPERADO, null))
         ingresos.confirmarRecibido(extra, Dinero(500), futuro)
         ingresos.obtener(extra)!!.let { assertEquals(EstadoIngreso.RECIBIDO, it.estado); assertEquals(hoy, it.fechaRecepcion) }
-        ingresos.volverAEsperado(extra, Dinero(500), futuro)
+        ingresos.restaurar(extra, EstadoIngreso.ESPERADO, Dinero(500), futuro)
         ingresos.obtener(extra)!!.let { assertEquals(EstadoIngreso.ESPERADO, it.estado); assertEquals(futuro, it.fechaRecepcion) }
     }
 }

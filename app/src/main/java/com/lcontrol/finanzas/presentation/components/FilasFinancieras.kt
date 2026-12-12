@@ -70,7 +70,8 @@ fun FilaCompromiso(
 
 /** Fila de un ingreso: los esperados y no recibidos se marcan y no cuentan en balances. */
 @Composable
-fun FilaIngreso(i: Ingreso, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, onConfirmar: (() -> Unit)? = null) {
+fun FilaIngreso(i: Ingreso, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, onAlternarRecibido: (() -> Unit)? = null) {
+    val recibido = i.estado == EstadoIngreso.RECIBIDO
     val colores = LControlTheme.colores
     FilaMovimiento(
         icono = IconosCategoria.de(i.categoriaIcono),
@@ -86,12 +87,12 @@ fun FilaIngreso(i: Ingreso, modifier: Modifier = Modifier, onClick: (() -> Unit)
             EstadoIngreso.ESPERADO -> { { EtiquetaColor("Esperado", colores.pendiente) } }
             EstadoIngreso.OMITIDO -> { { EtiquetaColor("No recibido", colores.vencido) } }
         },
-        accion = onConfirmar?.let { confirmar ->
+        accion = onAlternarRecibido?.let { alternar ->
             {
-                IconButton(onClick = confirmar) {
+                IconButton(onClick = alternar) {
                     Icon(
-                        Icons.Rounded.CheckCircleOutline,
-                        contentDescription = "Confirmar ${i.descripcion} como recibido",
+                        if (recibido) Icons.Rounded.CheckCircle else Icons.Rounded.CheckCircleOutline,
+                        contentDescription = if (recibido) "Desmarcar ${i.descripcion}: vuelve a esperado" else "Marcar ${i.descripcion} como recibido",
                         tint = colores.ingreso.contenido,
                     )
                 }

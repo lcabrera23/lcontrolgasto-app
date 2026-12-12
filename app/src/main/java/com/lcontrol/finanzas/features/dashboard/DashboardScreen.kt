@@ -57,6 +57,7 @@ import com.lcontrol.finanzas.presentation.components.TarjetaLControl
 import com.lcontrol.finanzas.presentation.theme.EstilosImporte
 import com.lcontrol.finanzas.presentation.theme.Espaciado
 import com.lcontrol.finanzas.presentation.theme.LControlTheme
+import com.lcontrol.finanzas.presentation.theme.Paleta
 
 private const val MAX_COMPROMISOS_INICIO = 6
 
@@ -107,7 +108,7 @@ fun DashboardScreen(
                     Text(
                         "Balance real ${resumen.balanceReal.formatear()}\nComprometido ${resumen.compromisosPendientes.formatear()}",
                         style = MaterialTheme.typography.labelMedium,
-                        color = LControlTheme.colores.sobreMarca,
+                        color = Paleta.BlancoSuave.copy(alpha = 0.9f),
                     )
                 }
             }

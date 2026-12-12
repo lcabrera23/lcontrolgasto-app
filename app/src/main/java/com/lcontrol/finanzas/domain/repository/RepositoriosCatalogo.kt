@@ -10,6 +10,7 @@ import com.lcontrol.finanzas.domain.model.EstadoPlantilla
 import com.lcontrol.finanzas.domain.model.BorradorGastoRecurrente
 import com.lcontrol.finanzas.domain.model.GastoRecurrente
 import com.lcontrol.finanzas.domain.model.BorradorPago
+import com.lcontrol.finanzas.domain.model.EstadoIngreso
 import com.lcontrol.finanzas.domain.model.PagoRapido
 import com.lcontrol.finanzas.domain.model.Pago
 import com.lcontrol.finanzas.domain.model.BorradorAbono
@@ -52,8 +53,8 @@ interface IngresoRepositorio {
     /** Confirma un ingreso ESPERADO como RECIBIDO, permitiendo ajustar monto y fecha. */
     /** Marca como recibido; una fecha futura se cambia por hoy. */
     suspend fun confirmarRecibido(id: Long, monto: Dinero, fecha: LocalDate)
-    /** Deshace una confirmación rápida: vuelve a esperado con su monto y fecha previos. */
-    suspend fun volverAEsperado(id: Long, monto: Dinero, fecha: LocalDate)
+    /** Check de ingresos: desmarcar (vuelve a esperado) o deshacer, dejando estado, monto y fecha indicados. */
+    suspend fun restaurar(id: Long, estado: EstadoIngreso, monto: Dinero, fecha: LocalDate)
     suspend fun eliminar(id: Long)
 
     fun observarRecurrentes(): Flow<List<IngresoRecurrente>>

@@ -125,18 +125,25 @@ class MovimientosViewModel @Inject constructor(
     fun cambiarPestana(i: Int) { estadoGuardado[CLAVE_PESTANA] = i }
     fun cambiarMes(m: YearMonth) { estadoGuardado[CLAVE_MES] = m.toString() }
 
-    /** ✓ en un ingreso esperado: pasa a recibido de una vez (si su fecha aún no llega, con fecha de hoy). */
-    fun confirmarRecibido(i: Ingreso) {
+    /** Check de ingresos: esperado o no recibido → recibido (fecha futura pasa a hoy); recibido → vuelve a esperado. */
+    fun alternarRecibido(i: Ingreso) {
         viewModelScope.launch {
-            runCatching { ingresoRepositorio.confirmarRecibido(i.id, i.monto, i.fechaRecepcion) }
+            runCatching {
+                if (i.estado == EstadoIngreso.RECIBIDO) {
+                    ingresoRepositorio.restaurar(i.id, EstadoIngreso.ESPERADO, i.monto, i.fechaRecepcion)
+                } else {
+                    ingresoRepositorio.confirmarRecibido(i.id, i.monto, i.fechaRecepcion)
+                }
+            }
                 .onSuccess { ingresoConfirmado.value = i }
                 .onFailure { mensaje.value = it.message }
         }
     }
 
+    /** Deshacer: deja el ingreso como estaba antes del check. */
     fun deshacerConfirmacion(i: Ingreso) {
         viewModelScope.launch {
-            runCatching { ingresoRepositorio.volverAEsperado(i.id, i.monto, i.fechaRecepcion) }.onSuccess { mensaje.value = "Confirmación deshecha" }
+            runCatching { ingresoRepositorio.restaurar(i.id, i.estado, i.monto, i.fechaRecepcion) }.onSuccess { mensaje.value = "Cambio deshecho" }
         }
     }
 
@@ -166,7 +173,8 @@ fun MovimientosScreen(
     val ingresoConfirmado by viewModel.ingresoConfirmado.collectAsStateWithLifecycle()
     LaunchedEffect(ingresoConfirmado) {
         val i = ingresoConfirmado ?: return@LaunchedEffect
-        val r = snackbar.avisar("${i.descripcion}: recibido", "Deshacer")
+        val texto = if (i.estado == EstadoIngreso.RECIBIDO) "${i.descripcion}: vuelve a esperado" else "${i.descripcion}: recibido"
+        val r = snackbar.avisar(texto, "Deshacer")
         if (r == SnackbarResult.ActionPerformed) viewModel.deshacerConfirmacion(i)
         viewModel.ingresoConfirmado.value = null
     }
@@ -271,7 +279,7 @@ private fun ListaIngresos(viewModel: MovimientosViewModel, onAbrir: (Long) -> Un
                         FilaIngreso(
                             ing,
                             onClick = { onAbrir(ing.id) },
-                            onConfirmar = if (ing.estado == EstadoIngreso.ESPERADO) ({ viewModel.confirmarRecibido(ing) }) else null,
+                            onAlternarRecibido = { viewModel.alternarRecibido(ing) },
                         )
                         if (i < visibles.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
@@ -280,7 +288,7 @@ private fun ListaIngresos(viewModel: MovimientosViewModel, onAbrir: (Long) -> Un
             if (visibles.any { it.estado == EstadoIngreso.ESPERADO }) {
                 item {
                     Text(
-                        "Toca ✓ cuando recibas un ingreso esperado (queda con la fecha de hoy si aún no había llegado), o tócalo para editarlo o eliminarlo. Solo los recibidos cuentan en tu balance.",
+                        "Toca ✓ para marcarlo recibido (si su fecha aún no llega, queda con la de hoy) y tócalo otra vez para volverlo a esperado. Toca el ingreso para editarlo o eliminarlo. Solo los recibidos cuentan en tu balance.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

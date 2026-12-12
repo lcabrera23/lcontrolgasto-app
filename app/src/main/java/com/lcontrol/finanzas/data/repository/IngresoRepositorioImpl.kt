@@ -103,9 +103,9 @@ class IngresoRepositorioImpl @Inject constructor(
         dao.actualizar(actual.copy(montoCentavos = monto.centavos, fechaRecepcion = recibido, estado = EstadoIngreso.RECIBIDO, actualizadoEn = ahora()))
     }
 
-    override suspend fun volverAEsperado(id: Long, monto: Dinero, fecha: LocalDate) {
+    override suspend fun restaurar(id: Long, estado: EstadoIngreso, monto: Dinero, fecha: LocalDate) {
         val actual = dao.obtener(id) ?: return
-        dao.actualizar(actual.copy(montoCentavos = monto.centavos, fechaRecepcion = fecha, estado = EstadoIngreso.ESPERADO, actualizadoEn = ahora()))
+        dao.actualizar(actual.copy(montoCentavos = monto.centavos, fechaRecepcion = fecha, estado = estado, actualizadoEn = ahora()))
     }
 
     override suspend fun eliminar(id: Long) {
