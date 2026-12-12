@@ -2,7 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Único uso de red: leer version.json y descargar el APK de actualización. Nunca datos financieros. -->
+    <!-- Usos de red: (1) leer version.json y descargar el APK de actualización, sin datos del usuario;
+         (2) LControl AI, solo si el usuario lo activa: envía un resumen agregado de sus cifras al servicio
+         propio (nunca beneficiarios, teléfonos, notas ni la base de datos). Ver docs/LCONTROL_AI.md. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
