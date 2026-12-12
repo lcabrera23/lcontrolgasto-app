@@ -1,6 +1,18 @@
 package com.lcontrol.finanzas.presentation.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.CreditCard
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -239,6 +251,65 @@ private fun FilaOpcionSeleccion(texto: String, detalle: String?, icono: ImageVec
             if (detalle != null) Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (seleccionado) Icon(Icons.Rounded.Check, contentDescription = "Seleccionado", tint = LControlTheme.colores.marcaOscura)
+    }
+}
+
+/**
+ * Primero se elige la categoría y luego el monto: al elegirla (de la lista o con alta rápida),
+ * si el monto sigue vacío el cursor salta a él con el teclado abierto.
+ */
+@Composable
+fun EnfocarMontoAlElegir(categoria: Any?, montoVacio: Boolean, foco: FocusRequester) {
+    val teclado = LocalSoftwareKeyboardController.current
+    val vacio by rememberUpdatedState(montoVacio)
+    LaunchedEffect(categoria) {
+        if (categoria != null && vacio) {
+            runCatching { foco.requestFocus() }
+            teclado?.show()
+        }
+    }
+}
+
+/** Hoja de alta rápida desde Inicio: elige qué registrar. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HojaRegistrar(onGasto: () -> Unit, onIngreso: () -> Unit, onCerrar: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onCerrar,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Text("¿Qué quieres registrar?", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = Espaciado.xxl, vertical = Espaciado.s))
+        Column(Modifier.navigationBarsPadding().padding(bottom = Espaciado.l)) {
+            FilaOpcionSeleccion("Gasto", "Algo que pagaste o debes pagar", Icons.Rounded.CreditCard, false, LControlTheme.colores.gasto, onGasto)
+            FilaOpcionSeleccion("Ingreso", "Dinero que recibiste o esperas", Icons.Rounded.ArrowDownward, false, LControlTheme.colores.ingreso, onIngreso)
+        }
+    }
+}
+
+/**
+ * Sección plegable para los campos opcionales de un formulario.
+ * [expandidaInicial] se evalúa una sola vez (p. ej. abierta al editar si ya hay datos dentro).
+ */
+@Composable
+fun SeccionPlegable(titulo: String, expandidaInicial: Boolean, modifier: Modifier = Modifier, contenido: @Composable ColumnScope.() -> Unit) {
+    var abierta by rememberSaveable { mutableStateOf(expandidaInicial) }
+    val giro by animateFloatAsState(if (abierta) 180f else 0f, label = "giroPlegable")
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .clickable(onClickLabel = if (abierta) "Ocultar" else "Mostrar") { abierta = !abierta }
+                .padding(vertical = Espaciado.s),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(titulo, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.rotate(giro))
+        }
+        AnimatedVisibility(abierta, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+            Column(Modifier.padding(top = Espaciado.s), verticalArrangement = Arrangement.spacedBy(Espaciado.m), content = contenido)
+        }
     }
 }
 

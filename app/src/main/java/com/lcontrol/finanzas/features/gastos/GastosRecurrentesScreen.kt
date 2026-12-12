@@ -23,6 +23,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import com.lcontrol.finanzas.presentation.components.EnfocarMontoAlElegir
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -316,9 +319,21 @@ fun FormGastoRecurrenteScreen(onTerminar: (String?) -> Unit, viewModel: FormGast
                     )
                 }
             }
+            val focoMonto = remember { FocusRequester() }
+            EnfocarMontoAlElegir(s.categoriaId, s.monto.isBlank(), focoMonto)
+            CampoSeleccion(
+                etiqueta = "Categoría",
+                seleccion = s.categoriaId,
+                opciones = categorias.filter { it.activa || it.id == s.categoriaId }.map { OpcionSeleccion(it.id, it.nombre, IconosCategoria.de(it.icono)) },
+                onSeleccion = { id -> viewModel.cambiar { it.copy(categoriaId = id, errorCategoria = null) } },
+                accionNueva = "Nueva categoría",
+                onAccionNueva = { viewModel.altaRapida.value = AltaRapida.CATEGORIA },
+                error = s.errorCategoria,
+            )
             CampoMonto(
                 s.monto,
                 { v -> viewModel.cambiar { it.copy(monto = v, errorMonto = null) } },
+                Modifier.focusRequester(focoMonto),
                 etiqueta = if (s.tipoMonto == TipoMonto.VARIABLE) "Monto estimado" else "Monto",
                 error = s.errorMonto,
             )
@@ -335,15 +350,6 @@ fun FormGastoRecurrenteScreen(onTerminar: (String?) -> Unit, viewModel: FormGast
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            CampoSeleccion(
-                etiqueta = "Categoría",
-                seleccion = s.categoriaId,
-                opciones = categorias.filter { it.activa || it.id == s.categoriaId }.map { OpcionSeleccion(it.id, it.nombre, IconosCategoria.de(it.icono)) },
-                onSeleccion = { id -> viewModel.cambiar { it.copy(categoriaId = id, errorCategoria = null) } },
-                accionNueva = "Nueva categoría",
-                onAccionNueva = { viewModel.altaRapida.value = AltaRapida.CATEGORIA },
-                error = s.errorCategoria,
-            )
             CampoSeleccion(
                 etiqueta = "Beneficiario (opcional)",
                 seleccion = s.beneficiarioId,

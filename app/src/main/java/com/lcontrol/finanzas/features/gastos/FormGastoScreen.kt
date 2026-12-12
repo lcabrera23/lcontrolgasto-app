@@ -16,6 +16,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import com.lcontrol.finanzas.presentation.components.EnfocarMontoAlElegir
+import com.lcontrol.finanzas.presentation.components.SeccionPlegable
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -208,7 +212,8 @@ fun FormGastoScreen(onTerminar: (String?) -> Unit, viewModel: FormGastoViewModel
             Modifier.weight(1f),
             pie = { BotonPrincipal(if (s.esNuevo) "Guardar gasto" else "Guardar cambios", viewModel::guardar, habilitado = !s.guardando) },
         ) {
-            CampoMonto(s.monto, { v -> viewModel.cambiar { it.copy(monto = v, errorMonto = null) } }, error = s.errorMonto)
+            val focoMonto = remember { FocusRequester() }
+            EnfocarMontoAlElegir(s.categoriaId, s.monto.isBlank(), focoMonto)
             CampoSeleccion(
                 etiqueta = "Categoría",
                 seleccion = s.categoriaId,
@@ -218,24 +223,8 @@ fun FormGastoScreen(onTerminar: (String?) -> Unit, viewModel: FormGastoViewModel
                 onAccionNueva = { viewModel.altaRapida.value = AltaRapida.CATEGORIA },
                 error = s.errorCategoria,
             )
-            CampoSeleccion(
-                etiqueta = "Beneficiario (opcional)",
-                seleccion = s.beneficiarioId,
-                opciones = beneficiarios.filter { it.activo || it.id == s.beneficiarioId }.map { OpcionSeleccion(it.id, it.nombre, Icons.Rounded.Person) },
-                onSeleccion = { id -> viewModel.cambiar { it.copy(beneficiarioId = id) } },
-                textoNinguno = "Ninguno",
-                accionNueva = "Nuevo beneficiario",
-                onAccionNueva = { viewModel.altaRapida.value = AltaRapida.BENEFICIARIO },
-                color = LControlTheme.colores.prestamo,
-            )
-            CampoTexto(s.descripcion, { v -> viewModel.cambiar { it.copy(descripcion = v) } }, "Descripción (opcional)")
+            CampoMonto(s.monto, { v -> viewModel.cambiar { it.copy(monto = v, errorMonto = null) } }, Modifier.focusRequester(focoMonto), error = s.errorMonto)
             CampoFecha("Fecha de vencimiento", s.fechaVencimiento, { f -> f?.let { viewModel.cambiar { it.copy(fechaVencimiento = f) } } })
-            SelectorOpciones(
-                etiqueta = "Tipo de gasto",
-                opciones = TipoGasto.entries.map { OpcionSeleccion(it, it.etiqueta) },
-                seleccion = s.tipoGasto,
-                onSeleccion = { t -> viewModel.cambiar { it.copy(tipoGasto = t) } },
-            )
             if (s.esNuevo) {
                 FilaInterruptor(
                     "Ya está pagado",
@@ -252,7 +241,31 @@ fun FormGastoScreen(onTerminar: (String?) -> Unit, viewModel: FormGastoViewModel
                     )
                 }
             }
-            CampoTexto(s.observaciones, { v -> viewModel.cambiar { it.copy(observaciones = v) } }, "Observaciones (opcional)", unaLinea = false)
+            // Lo opcional queda plegado; al editar se abre si ya trae datos para no esconderlos.
+            SeccionPlegable(
+                "Más detalles",
+                expandidaInicial = !s.esNuevo &&
+                    (s.beneficiarioId != null || s.descripcion.isNotBlank() || s.observaciones.isNotBlank() || s.tipoGasto != TipoGasto.VARIABLE),
+            ) {
+                CampoSeleccion(
+                    etiqueta = "Beneficiario (opcional)",
+                    seleccion = s.beneficiarioId,
+                    opciones = beneficiarios.filter { it.activo || it.id == s.beneficiarioId }.map { OpcionSeleccion(it.id, it.nombre, Icons.Rounded.Person) },
+                    onSeleccion = { id -> viewModel.cambiar { it.copy(beneficiarioId = id) } },
+                    textoNinguno = "Ninguno",
+                    accionNueva = "Nuevo beneficiario",
+                    onAccionNueva = { viewModel.altaRapida.value = AltaRapida.BENEFICIARIO },
+                    color = LControlTheme.colores.prestamo,
+                )
+                CampoTexto(s.descripcion, { v -> viewModel.cambiar { it.copy(descripcion = v) } }, "Descripción (opcional)")
+                SelectorOpciones(
+                    etiqueta = "Tipo de gasto",
+                    opciones = TipoGasto.entries.map { OpcionSeleccion(it, it.etiqueta) },
+                    seleccion = s.tipoGasto,
+                    onSeleccion = { t -> viewModel.cambiar { it.copy(tipoGasto = t) } },
+                )
+                CampoTexto(s.observaciones, { v -> viewModel.cambiar { it.copy(observaciones = v) } }, "Observaciones (opcional)", unaLinea = false)
+            }
             if (s.error != null) Text(s.error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
     }

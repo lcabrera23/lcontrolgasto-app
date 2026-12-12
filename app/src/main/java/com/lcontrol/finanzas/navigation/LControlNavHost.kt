@@ -89,6 +89,8 @@ fun LControlRaiz(actualizacion: GestorActualizacion) {
                     onVerMovimientos = { navegarPestana(nav, RutaMovimientos) },
                     onAbrirGasto = { nav.navigate(RutaCompromiso(it)) },
                     onAbrirAsistente = { nav.navigate(RutaAsistente) { launchSingleTop = true } },
+                    onNuevoGasto = { nav.navigate(RutaFormGasto()) },
+                    onNuevoIngreso = { nav.navigate(RutaFormIngreso()) },
                 )
             }
             composable<RutaMovimientos> {

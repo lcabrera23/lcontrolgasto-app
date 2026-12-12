@@ -22,6 +22,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import com.lcontrol.finanzas.presentation.components.EnfocarMontoAlElegir
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -269,7 +272,8 @@ fun FormIngresoRecurrenteScreen(onTerminar: (String?) -> Unit, viewModel: FormIn
                     )
                 }
             }
-            CampoMonto(s.monto, { v -> viewModel.cambiar { it.copy(monto = v, errorMonto = null) } }, etiqueta = "Monto esperado", error = s.errorMonto)
+            val focoMonto = remember { FocusRequester() }
+            EnfocarMontoAlElegir(s.categoriaId, s.monto.isBlank(), focoMonto)
             CampoSeleccion(
                 etiqueta = "Categoría",
                 seleccion = s.categoriaId,
@@ -277,6 +281,13 @@ fun FormIngresoRecurrenteScreen(onTerminar: (String?) -> Unit, viewModel: FormIn
                 onSeleccion = { id -> viewModel.cambiar { it.copy(categoriaId = id, errorCategoria = null) } },
                 color = LControlTheme.colores.ingreso,
                 error = s.errorCategoria,
+            )
+            CampoMonto(
+                s.monto,
+                { v -> viewModel.cambiar { it.copy(monto = v, errorMonto = null) } },
+                Modifier.focusRequester(focoMonto),
+                etiqueta = "Monto esperado",
+                error = s.errorMonto,
             )
             CampoTexto(s.descripcion, { v -> viewModel.cambiar { it.copy(descripcion = v) } }, "Descripción (p. ej. Sueldo)")
             CampoTexto(s.origen, { v -> viewModel.cambiar { it.copy(origen = v) } }, "Origen (empresa, cliente…)")

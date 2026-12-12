@@ -6,10 +6,8 @@ import com.lcontrol.finanzas.core.fecha.Reloj
 import com.lcontrol.finanzas.domain.model.EstadoCompromiso
 import com.lcontrol.finanzas.domain.calculo.ResumenFinanciero
 import com.lcontrol.finanzas.domain.model.CompromisoDetalle
-import com.lcontrol.finanzas.domain.model.ModoTema
 import com.lcontrol.finanzas.domain.model.PagoRapido
 import com.lcontrol.finanzas.domain.repository.PagoRepositorio
-import com.lcontrol.finanzas.domain.repository.PreferenciasRepositorio
 import com.lcontrol.finanzas.domain.repository.ResumenRepositorio
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,7 +40,6 @@ data class DashboardUiState(
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
     private val resumenRepositorio: ResumenRepositorio,
-    private val preferencias: PreferenciasRepositorio,
     private val pagoRepositorio: PagoRepositorio,
     private val reloj: Reloj,
 ) : ViewModel() {
@@ -88,12 +85,5 @@ class DashboardViewModel @Inject constructor(
 
     fun cambiarMes(nuevo: YearMonth) {
         mes.value = nuevo
-    }
-
-    /** Alterna claro/oscuro desde el dashboard (la opción "Según el sistema" está en Más > Apariencia). */
-    fun alternarTema(oscuroActual: Boolean) {
-        viewModelScope.launch {
-            preferencias.guardarModoTema(if (oscuroActual) ModoTema.CLARO else ModoTema.OSCURO)
-        }
     }
 }

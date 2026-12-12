@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,13 +16,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CreditCard
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.EventRepeat
 import androidx.compose.material.icons.rounded.Handshake
-import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.HorizontalDivider
@@ -36,6 +31,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
+import com.lcontrol.finanzas.presentation.components.BotonAgregar
+import com.lcontrol.finanzas.presentation.components.HojaRegistrar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.Alignment
@@ -53,7 +53,6 @@ import com.lcontrol.finanzas.presentation.components.BarraProgreso
 import com.lcontrol.finanzas.presentation.components.EncabezadoSeccion
 import com.lcontrol.finanzas.presentation.components.AvisoPagoRapido
 import com.lcontrol.finanzas.presentation.components.FilaCompromiso
-import com.lcontrol.finanzas.presentation.components.IconoCircular
 import com.lcontrol.finanzas.presentation.components.LogoLControl
 import com.lcontrol.finanzas.presentation.components.SelectorMes
 import com.lcontrol.finanzas.presentation.components.TarjetaBalance
@@ -71,6 +70,8 @@ fun DashboardScreen(
     onVerMovimientos: () -> Unit,
     onAbrirGasto: (Long) -> Unit,
     onAbrirAsistente: () -> Unit,
+    onNuevoGasto: () -> Unit,
+    onNuevoIngreso: () -> Unit,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
@@ -82,20 +83,24 @@ fun DashboardScreen(
     val pagoRapido by viewModel.pagoRapido.collectAsStateWithLifecycle()
     AvisoPagoRapido(pagoRapido, snackbar, viewModel::deshacerPago) { viewModel.pagoRapido.value = null }
     val pagar: (CompromisoDetalle) -> Unit = viewModel::alternarPagado
+    var registrar by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(Espaciado.pantalla),
+        // Espacio inferior para que el botón Registrar no tape el último compromiso.
+        contentPadding = PaddingValues(start = Espaciado.pantalla, top = Espaciado.pantalla, end = Espaciado.pantalla, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(Espaciado.m),
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LogoLControl(Modifier.weight(1f), conLema = true)
-                IconButton(onClick = { viewModel.alternarTema(oscuro) }) {
+                // LControl AI en la cabecera: siempre a mano sin interrumpir el resumen financiero.
+                IconButton(onClick = onAbrirAsistente) {
                     Icon(
-                        if (oscuro) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                        contentDescription = if (oscuro) "Usar tema claro" else "Usar tema oscuro",
+                        Icons.Rounded.AutoAwesome,
+                        contentDescription = "Abrir LControl AI",
+                        tint = if (oscuro) LControlTheme.colores.marca else LControlTheme.colores.marcaOscura,
                     )
                 }
             }
@@ -120,7 +125,6 @@ fun DashboardScreen(
             }
             item { CuadriculaIndicadores(resumen) }
             item { DetalleDelMes(resumen) }
-            item { AccesoAsistente(onAbrirAsistente) }
         }
 
         if (estado.cargando) return@LazyColumn
@@ -152,7 +156,15 @@ fun DashboardScreen(
             item { ListaCompromisos(estado.compromisos.take(MAX_COMPROMISOS_INICIO), onAbrirGasto, pagar) }
         }
     }
+    BotonAgregar("Registrar", { registrar = true }, Modifier.align(Alignment.BottomEnd).padding(Espaciado.l))
     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+    }
+    if (registrar) {
+        HojaRegistrar(
+            onGasto = { registrar = false; onNuevoGasto() },
+            onIngreso = { registrar = false; onNuevoIngreso() },
+            onCerrar = { registrar = false },
+        )
     }
 }
 
@@ -211,26 +223,6 @@ private fun ListaCompromisos(lista: List<CompromisoDetalle>, onAbrir: (Long) -> 
         lista.forEachIndexed { i, c ->
             FilaCompromiso(c, onClick = { onAbrir(c.id) }, onAlternarPagado = { onPagar(c) })
             if (i < lista.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        }
-    }
-}
-
-/** Acceso a LControl AI: solo navega, el análisis se calcula al abrir el asistente. */
-@Composable
-private fun AccesoAsistente(onAbrir: () -> Unit) {
-    TarjetaLControl(Modifier.fillMaxWidth(), onClick = onAbrir) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconoCircular(Icons.Rounded.AutoAwesome, LControlTheme.colores.ingreso)
-            Spacer(Modifier.width(Espaciado.m))
-            Column(Modifier.weight(1f)) {
-                Text("LControl AI", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "Analiza tus finanzas y recibe recomendaciones",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
