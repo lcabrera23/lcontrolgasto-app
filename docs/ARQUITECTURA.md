@@ -203,10 +203,10 @@ Gate de bloqueo (PIN/biometría) antes del NavHost cuando está activo. Detalles
 - Pruebas unitarias obligatorias: Dinero, generador de fechas (31→feb, 29-feb, quincenal, semanal), idempotencia de generación, estado de compromiso, pagos parciales/sobrepago, préstamo (saldo, última cuota, no doble conteo), resumen y balances, round-trip de respaldo, parseo de version.json y comparación de versiones.
 - Manual en emulador/teléfono (adb): registrar ingreso/gasto/pago parcial y ver dashboard actualizarse; cerrar/reabrir y confirmar persistencia; modo avión; respaldo → borrar datos → restaurar; actualización con un version.json de prueba (versionCode +1) servido por HTTPS; verificar `adb shell bmgr` sin backup de la BD.
 
-## 14. LControl AI (asistente financiero, opcional)
-Excepción acotada al "100 % offline": el análisis sigue siendo local; solo la **redacción** con Claude Haiku usa red y solo si el usuario la activa.
+## 14. LControl AI (asistente financiero)
+Excepción acotada al "100 % offline": el análisis sigue siendo local; la **redacción** con Claude Haiku (siempre activa desde la 0.5.0, en streaming) usa red, y sin conexión responde el motor local.
 - `domain/asistente`: motor determinista (métricas, evaluación 0–100, recomendaciones, respuestas por reglas, verificador de cifras). Sin dependencias de Android.
 - `data/asistente`: lectura de solo lectura sobre los DAO existentes (sin cambios en `LControlDatabase`), historial en BD aparte `lcontrol_ai.db` (SQLCipher), cliente HTTP del servicio propio y token de instalación cifrado con Keystore.
-- `features/asistente`: chat (Inicio › LControl AI, Más › LControl AI) y ajustes con consentimiento.
+- `features/asistente`: chat (Inicio › LControl AI, Más › LControl AI) y ajustes (qué se envía e historial).
 - Al servicio solo sale un resumen agregado + top 10 gastos (concepto y categoría). Nunca beneficiarios, teléfonos, observaciones ni la base de datos. La clave de Anthropic vive solo en el servidor.
 - Fórmulas, umbrales, limitaciones y contrato del API: [LCONTROL_AI.md](LCONTROL_AI.md).
