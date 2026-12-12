@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.lcontrol.finanzas.core.dinero.FormatoMoneda
+import com.lcontrol.finanzas.core.fecha.Reloj
 import com.lcontrol.finanzas.core.fecha.UltimaFecha
 import com.lcontrol.finanzas.domain.model.BorradorIngreso
 import com.lcontrol.finanzas.domain.model.Categoria
@@ -81,6 +82,7 @@ class FormIngresoViewModel @Inject constructor(
     private val ingresos: IngresoRepositorio,
     private val categoriasRepo: CategoriaRepositorio,
     private val ultimaFecha: UltimaFecha,
+    private val reloj: Reloj,
 ) : ViewModel() {
 
     private val ruta = estadoGuardado.toRoute<RutaFormIngreso>()
@@ -108,6 +110,11 @@ class FormIngresoViewModel @Inject constructor(
     }
 
     fun cambiar(t: (FormIngresoUi) -> FormIngresoUi) = ui.update { t(it).copy(error = null) }
+
+    /** Al marcarlo recibido, una fecha futura pasa a hoy. */
+    fun cambiarEstado(e: EstadoIngreso) = cambiar {
+        it.copy(estado = e, fecha = if (e == EstadoIngreso.RECIBIDO) minOf(it.fecha, reloj.hoy()) else it.fecha)
+    }
 
     fun guardar() {
         val s = ui.value
@@ -193,7 +200,7 @@ fun FormIngresoScreen(onTerminar: (String?) -> Unit, viewModel: FormIngresoViewM
                 etiqueta = "Estado",
                 opciones = listOf(EstadoIngreso.RECIBIDO, EstadoIngreso.ESPERADO).map { OpcionSeleccion(it, it.etiqueta) },
                 seleccion = s.estado,
-                onSeleccion = { e -> viewModel.cambiar { it.copy(estado = e) } },
+                onSeleccion = viewModel::cambiarEstado,
             )
             Text(
                 if (s.estado == EstadoIngreso.ESPERADO) "Los esperados no cuentan en tu balance hasta que los confirmes." else "Cuenta en tu balance desde la fecha de recepción.",

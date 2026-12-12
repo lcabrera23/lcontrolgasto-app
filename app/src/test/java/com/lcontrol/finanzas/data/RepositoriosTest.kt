@@ -176,11 +176,17 @@ class RepositoriosTest {
         assertEquals(EstadoIngreso.OMITIDO, ingresos.obtener(abril.id)!!.estado)
         assertEquals(0, ingresos.generarEsperados())
 
-        // Un ingreso recibido no puede tener fecha futura
-        try {
-            ingresos.guardar(BorradorIngreso(0, "Bono", cat, null, Dinero(100), LocalDate.of(2026, 3, 11), TipoIngreso.EXTRAORDINARIO, EstadoIngreso.RECIBIDO, null))
-            fail("Debió rechazar la fecha futura")
-        } catch (_: ErrorNegocio) {
-        }
+        // Un ingreso recibido con fecha futura queda recibido hoy
+        val hoy = LocalDate.of(2026, 3, 10)
+        val bono = ingresos.guardar(BorradorIngreso(0, "Bono", cat, null, Dinero(100), LocalDate.of(2026, 3, 20), TipoIngreso.EXTRAORDINARIO, EstadoIngreso.RECIBIDO, null))
+        assertEquals(hoy, ingresos.obtener(bono)!!.fechaRecepcion)
+
+        // Confirmar (✓) un esperado futuro lo pasa a recibido con fecha de hoy; deshacer lo deja como estaba
+        val futuro = LocalDate.of(2026, 3, 25)
+        val extra = ingresos.guardar(BorradorIngreso(0, "Extra", cat, null, Dinero(500), futuro, TipoIngreso.EXTRAORDINARIO, EstadoIngreso.ESPERADO, null))
+        ingresos.confirmarRecibido(extra, Dinero(500), futuro)
+        ingresos.obtener(extra)!!.let { assertEquals(EstadoIngreso.RECIBIDO, it.estado); assertEquals(hoy, it.fechaRecepcion) }
+        ingresos.volverAEsperado(extra, Dinero(500), futuro)
+        ingresos.obtener(extra)!!.let { assertEquals(EstadoIngreso.ESPERADO, it.estado); assertEquals(futuro, it.fechaRecepcion) }
     }
 }

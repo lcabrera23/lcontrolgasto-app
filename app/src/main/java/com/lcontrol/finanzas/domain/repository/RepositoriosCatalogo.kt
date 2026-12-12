@@ -50,7 +50,10 @@ interface IngresoRepositorio {
     suspend fun obtener(id: Long): Ingreso?
     suspend fun guardar(borrador: BorradorIngreso): Long
     /** Confirma un ingreso ESPERADO como RECIBIDO, permitiendo ajustar monto y fecha. */
+    /** Marca como recibido; una fecha futura se cambia por hoy. */
     suspend fun confirmarRecibido(id: Long, monto: Dinero, fecha: LocalDate)
+    /** Deshace una confirmación rápida: vuelve a esperado con su monto y fecha previos. */
+    suspend fun volverAEsperado(id: Long, monto: Dinero, fecha: LocalDate)
     suspend fun eliminar(id: Long)
 
     fun observarRecurrentes(): Flow<List<IngresoRecurrente>>

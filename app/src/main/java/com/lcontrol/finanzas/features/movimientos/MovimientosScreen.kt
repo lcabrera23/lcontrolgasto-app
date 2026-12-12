@@ -21,8 +21,10 @@ import androidx.compose.material.icons.rounded.EventRepeat
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,7 +40,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.lcontrol.finanzas.core.dinero.Dinero
-import com.lcontrol.finanzas.core.dinero.FormatoMoneda
 import com.lcontrol.finanzas.core.dinero.formatear
 import com.lcontrol.finanzas.core.dinero.sumar
 import com.lcontrol.finanzas.core.fecha.Reloj
@@ -52,14 +53,11 @@ import com.lcontrol.finanzas.domain.repository.PagoRepositorio
 import com.lcontrol.finanzas.domain.model.PagoRapido
 import com.lcontrol.finanzas.presentation.components.BarraSuperior
 import com.lcontrol.finanzas.presentation.components.BotonAgregar
-import com.lcontrol.finanzas.presentation.components.CampoFecha
-import com.lcontrol.finanzas.presentation.components.CampoMonto
 import com.lcontrol.finanzas.presentation.components.EstadoVacio
 import com.lcontrol.finanzas.presentation.components.FichaFiltro
 import com.lcontrol.finanzas.presentation.components.AvisoPagoRapido
 import com.lcontrol.finanzas.presentation.components.FilaCompromiso
 import com.lcontrol.finanzas.presentation.components.FilaIngreso
-import com.lcontrol.finanzas.presentation.components.HojaEdicion
 import com.lcontrol.finanzas.presentation.components.IconoCircular
 import com.lcontrol.finanzas.presentation.components.PestanasLControl
 import com.lcontrol.finanzas.presentation.components.SelectorMes
@@ -76,14 +74,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
 
-/** Hoja para confirmar un ingreso esperado ajustando monto y fecha reales. */
-data class ConfirmacionIngreso(val ingreso: Ingreso, val monto: String, val fecha: LocalDate, val error: String? = null)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -108,7 +102,8 @@ class MovimientosViewModel @Inject constructor(
     val ingresos: StateFlow<List<Ingreso>?> = mes.flatMapLatest { ingresoRepositorio.observarDelMes(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val confirmacion = MutableStateFlow<ConfirmacionIngreso?>(null)
+    /** Último ingreso confirmado con ✓, para poder deshacerlo. */
+    val ingresoConfirmado = MutableStateFlow<Ingreso?>(null)
     val mensaje = MutableStateFlow<String?>(null)
     val pagoRapido = MutableStateFlow<PagoRapido?>(null)
 
@@ -128,23 +123,18 @@ class MovimientosViewModel @Inject constructor(
     fun cambiarPestana(i: Int) { estadoGuardado[CLAVE_PESTANA] = i }
     fun cambiarMes(m: YearMonth) { estadoGuardado[CLAVE_MES] = m.toString() }
 
-    fun abrirConfirmacion(i: Ingreso) {
-        confirmacion.value = ConfirmacionIngreso(i, FormatoMoneda.aTextoEditable(i.monto), minOf(i.fechaRecepcion, reloj.hoy()))
-    }
-    fun cerrarConfirmacion() { confirmacion.value = null }
-    fun cambiarConfirmacion(t: (ConfirmacionIngreso) -> ConfirmacionIngreso) = confirmacion.update { it?.let(t)?.copy(error = null) }
-
-    fun confirmar() {
-        val c = confirmacion.value ?: return
-        val monto = FormatoMoneda.leer(c.monto)
-        if (monto == null || !monto.esPositivo) {
-            confirmacion.value = c.copy(error = "Indica un monto válido")
-            return
-        }
+    /** ✓ en un ingreso esperado: pasa a recibido de una vez (si su fecha aún no llega, con fecha de hoy). */
+    fun confirmarRecibido(i: Ingreso) {
         viewModelScope.launch {
-            runCatching { ingresoRepositorio.confirmarRecibido(c.ingreso.id, monto, c.fecha) }
-                .onSuccess { confirmacion.value = null; mensaje.value = "Ingreso confirmado" }
-                .onFailure { confirmacion.value = c.copy(error = it.message) }
+            runCatching { ingresoRepositorio.confirmarRecibido(i.id, i.monto, i.fechaRecepcion) }
+                .onSuccess { ingresoConfirmado.value = i }
+                .onFailure { mensaje.value = it.message }
+        }
+    }
+
+    fun deshacerConfirmacion(i: Ingreso) {
+        viewModelScope.launch {
+            runCatching { ingresoRepositorio.volverAEsperado(i.id, i.monto, i.fechaRecepcion) }.onSuccess { mensaje.value = "Confirmación deshecha" }
         }
     }
 
@@ -166,12 +156,18 @@ fun MovimientosScreen(
 ) {
     val pestana by viewModel.pestana.collectAsStateWithLifecycle()
     val mes by viewModel.mes.collectAsStateWithLifecycle()
-    val confirmacion by viewModel.confirmacion.collectAsStateWithLifecycle()
     val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(mensaje) { mensaje?.let { snackbar.showSnackbar(it); viewModel.mensaje.value = null } }
     val pagoRapido by viewModel.pagoRapido.collectAsStateWithLifecycle()
     AvisoPagoRapido(pagoRapido, snackbar, viewModel::deshacerPago) { viewModel.pagoRapido.value = null }
+    val ingresoConfirmado by viewModel.ingresoConfirmado.collectAsStateWithLifecycle()
+    LaunchedEffect(ingresoConfirmado) {
+        val i = ingresoConfirmado ?: return@LaunchedEffect
+        val r = snackbar.showSnackbar("${i.descripcion}: recibido", actionLabel = "Deshacer", duration = SnackbarDuration.Long)
+        if (r == SnackbarResult.ActionPerformed) viewModel.deshacerConfirmacion(i)
+        viewModel.ingresoConfirmado.value = null
+    }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -186,20 +182,6 @@ fun MovimientosScreen(
             Modifier.align(Alignment.BottomEnd).padding(Espaciado.l),
         )
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
-    }
-
-    confirmacion?.let { c ->
-        HojaEdicion(
-            titulo = "Confirmar ingreso recibido",
-            onCerrar = viewModel::cerrarConfirmacion,
-            onGuardar = viewModel::confirmar,
-            error = c.error,
-            textoGuardar = "Confirmar recibido",
-        ) {
-            Text(c.ingreso.descripcion, style = MaterialTheme.typography.titleSmall)
-            CampoMonto(c.monto, { v -> viewModel.cambiarConfirmacion { it.copy(monto = v) } }, etiqueta = "Monto recibido")
-            CampoFecha("Fecha de recepción", c.fecha, { f -> f?.let { viewModel.cambiarConfirmacion { it.copy(fecha = f) } } })
-        }
     }
 }
 
@@ -287,7 +269,7 @@ private fun ListaIngresos(viewModel: MovimientosViewModel, onAbrir: (Long) -> Un
                         FilaIngreso(
                             ing,
                             onClick = { onAbrir(ing.id) },
-                            onConfirmar = if (ing.estado == EstadoIngreso.ESPERADO) ({ viewModel.abrirConfirmacion(ing) }) else null,
+                            onConfirmar = if (ing.estado == EstadoIngreso.ESPERADO) ({ viewModel.confirmarRecibido(ing) }) else null,
                         )
                         if (i < visibles.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
@@ -296,7 +278,7 @@ private fun ListaIngresos(viewModel: MovimientosViewModel, onAbrir: (Long) -> Un
             if (visibles.any { it.estado == EstadoIngreso.ESPERADO }) {
                 item {
                     Text(
-                        "Toca ✓ para confirmar un ingreso esperado cuando lo recibas, o tócalo para editarlo o eliminarlo. Solo los recibidos cuentan en tu balance.",
+                        "Toca ✓ cuando recibas un ingreso esperado (queda con la fecha de hoy si aún no había llegado), o tócalo para editarlo o eliminarlo. Solo los recibidos cuentan en tu balance.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

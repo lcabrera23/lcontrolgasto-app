@@ -58,9 +58,8 @@ class IngresoRepositorioImpl @Inject constructor(
         val descripcion = Validar.texto(borrador.descripcion, "La descripción")
         Validar.monto(borrador.monto)
         validarCategoria(borrador.categoriaId)
-        if (borrador.estado == EstadoIngreso.RECIBIDO && borrador.fechaRecepcion.isAfter(reloj.hoy())) {
-            throw ErrorNegocio("Un ingreso recibido no puede tener fecha futura. Márcalo como esperado.")
-        }
+        // Recibido con fecha futura: se recibió hoy (no hay ingresos recibidos en el futuro).
+        val fechaRecepcion = if (borrador.estado == EstadoIngreso.RECIBIDO) minOf(borrador.fechaRecepcion, reloj.hoy()) else borrador.fechaRecepcion
         val t = ahora()
         if (borrador.id == 0L) {
             return dao.insertar(
@@ -69,7 +68,7 @@ class IngresoRepositorioImpl @Inject constructor(
                     categoriaId = borrador.categoriaId,
                     origen = Validar.opcional(borrador.origen),
                     montoCentavos = borrador.monto.centavos,
-                    fechaRecepcion = borrador.fechaRecepcion,
+                    fechaRecepcion = fechaRecepcion,
                     tipo = borrador.tipo,
                     estado = borrador.estado,
                     observaciones = Validar.opcional(borrador.observaciones),
@@ -85,7 +84,7 @@ class IngresoRepositorioImpl @Inject constructor(
                 categoriaId = borrador.categoriaId,
                 origen = Validar.opcional(borrador.origen),
                 montoCentavos = borrador.monto.centavos,
-                fechaRecepcion = borrador.fechaRecepcion,
+                fechaRecepcion = fechaRecepcion,
                 // Un ingreso generado por plantilla sigue siendo recurrente
                 tipo = if (actual.ingresoRecurrenteId != null) TipoIngreso.RECURRENTE else borrador.tipo,
                 estado = borrador.estado,
@@ -98,9 +97,15 @@ class IngresoRepositorioImpl @Inject constructor(
 
     override suspend fun confirmarRecibido(id: Long, monto: Dinero, fecha: LocalDate) {
         Validar.monto(monto)
-        if (fecha.isAfter(reloj.hoy())) throw ErrorNegocio("La fecha de recepción no puede ser futura")
         val actual = dao.obtener(id) ?: throw ErrorNegocio("El ingreso ya no existe")
-        dao.actualizar(actual.copy(montoCentavos = monto.centavos, fechaRecepcion = fecha, estado = EstadoIngreso.RECIBIDO, actualizadoEn = ahora()))
+        // Si la fecha prevista aún no llega, se recibe hoy.
+        val recibido = minOf(fecha, reloj.hoy())
+        dao.actualizar(actual.copy(montoCentavos = monto.centavos, fechaRecepcion = recibido, estado = EstadoIngreso.RECIBIDO, actualizadoEn = ahora()))
+    }
+
+    override suspend fun volverAEsperado(id: Long, monto: Dinero, fecha: LocalDate) {
+        val actual = dao.obtener(id) ?: return
+        dao.actualizar(actual.copy(montoCentavos = monto.centavos, fechaRecepcion = fecha, estado = EstadoIngreso.ESPERADO, actualizadoEn = ahora()))
     }
 
     override suspend fun eliminar(id: Long) {
