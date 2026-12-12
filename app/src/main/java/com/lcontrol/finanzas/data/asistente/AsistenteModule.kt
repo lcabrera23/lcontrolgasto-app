@@ -6,7 +6,6 @@ import com.lcontrol.finanzas.database.ProveedorClaveBaseDatos
 import com.lcontrol.finanzas.database.asistente.AsistenteDatabase
 import com.lcontrol.finanzas.database.asistente.ConversacionDao
 import com.lcontrol.finanzas.domain.asistente.ConversacionRepositorio
-import com.lcontrol.finanzas.domain.asistente.PreferenciasAsistente
 import com.lcontrol.finanzas.domain.asistente.ServicioAsistenteRemoto
 import com.lcontrol.finanzas.domain.repository.LecturaFinancieraRepositorio
 import dagger.Binds
@@ -24,7 +23,6 @@ import javax.inject.Singleton
 abstract class AsistenteModule {
     @Binds abstract fun lecturaFinanciera(impl: LecturaFinancieraRepositorioImpl): LecturaFinancieraRepositorio
     @Binds abstract fun conversaciones(impl: ConversacionRepositorioImpl): ConversacionRepositorio
-    @Binds abstract fun preferencias(impl: PreferenciasAsistenteDataStore): PreferenciasAsistente
     @Binds abstract fun servicioRemoto(impl: ClienteAsistenteRemoto): ServicioAsistenteRemoto
     @Binds abstract fun transporte(impl: TransporteHttpUrlConnection): TransporteHttp
     @Binds abstract fun almacenToken(impl: AlmacenTokenAsistente): AlmacenToken

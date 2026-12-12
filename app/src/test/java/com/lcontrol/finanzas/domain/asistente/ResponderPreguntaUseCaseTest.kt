@@ -27,28 +27,29 @@ class ResponderPreguntaUseCaseTest {
     private class RemotoFalso(var resultado: ResultadoRemoto) : ServicioAsistenteRemoto {
         var contexto: ContextoFinanciero? = null
         var llamadas = 0
-        override suspend fun preguntar(pregunta: String, historial: List<TurnoPrevio>, contexto: ContextoFinanciero): ResultadoRemoto {
-            llamadas++; this.contexto = contexto; return resultado
+        override suspend fun preguntar(
+            pregunta: String,
+            historial: List<TurnoPrevio>,
+            contexto: ContextoFinanciero,
+            alEscribir: (String) -> Unit,
+        ): ResultadoRemoto {
+            llamadas++; this.contexto = contexto
+            (resultado as? ResultadoRemoto.Exito)?.let { alEscribir(it.respuesta.texto.take(5)); alEscribir(it.respuesta.texto) }
+            return resultado
         }
-        override suspend fun olvidarRegistro() = Unit
     }
 
     private val lectura = LecturaFalsa()
 
     private fun caso(r: ResultadoRemoto) = RemotoFalso(r).let { it to ResponderPreguntaUseCase(lectura, it, RelojFijo) }
 
-    @Test fun `sin consentimiento nunca llama al servicio`() = runBlocking<Unit> {
-        val (remoto, uc) = caso(ResultadoRemoto.Exito(RespuestaAsistente("x")))
-        val r = uc("Analiza mis finanzas", emptyList(), usarHaiku = false)
-        assertEquals(0, remoto.llamadas)
-        assertEquals(OrigenRespuesta.LOCAL, r.origen)
-        assertTrue(r.respuesta.texto.contains("RD$ 60,000.00"))
-        assertEquals(1, lectura.lecturas) // datos frescos en cada pregunta
-    }
-
-    @Test fun `con haiku usa su redaccion y verifica cifras`() = runBlocking<Unit> {
+    @Test fun `siempre pregunta a haiku y transmite el texto mientras se escribe`() = runBlocking<Unit> {
         val (remoto, uc) = caso(ResultadoRemoto.Exito(RespuestaAsistente("Tu margen estimado es RD$ 36,000.00 (proyección).")))
-        val r = uc("¿Cuánto puedo ahorrar?", emptyList(), usarHaiku = true)
+        val parciales = mutableListOf<String>()
+        val r = uc("¿Cuánto puedo ahorrar?", emptyList()) { parciales += it }
+        assertEquals(1, remoto.llamadas)
+        assertEquals(1, lectura.lecturas) // datos frescos en cada pregunta
+        assertEquals(listOf("Tu ma", "Tu margen estimado es RD$ 36,000.00 (proyección)."), parciales)
         assertEquals(OrigenRespuesta.HAIKU, r.origen)
         assertNull(r.aviso)
         assertEquals("RD$ 60,000.00", remoto.contexto!!.ingresos.recibidos)
@@ -56,19 +57,19 @@ class ResponderPreguntaUseCaseTest {
 
     @Test fun `cifra inventada por la ia genera aviso`() = runBlocking<Unit> {
         val (_, uc) = caso(ResultadoRemoto.Exito(RespuestaAsistente("Tienes RD$ 250,000.00 disponibles.")))
-        assertEquals(VerificadorCifras.AVISO, uc("¿Cuánto tengo?", emptyList(), usarHaiku = true).aviso)
+        assertEquals(VerificadorCifras.AVISO, uc("¿Cuánto tengo?", emptyList()).aviso)
     }
 
     @Test fun `fuera de tema usa el mensaje fijo`() = runBlocking<Unit> {
         val (_, uc) = caso(ResultadoRemoto.Exito(RespuestaAsistente("Lo siento...", fueraDeTema = true)))
-        val r = uc("¿Quién ganó el partido?", emptyList(), usarHaiku = true)
+        val r = uc("¿Quién ganó el partido?", emptyList())
         assertEquals(RespondedorLocal.MENSAJE_FUERA_DE_TEMA, r.respuesta.texto)
         assertNull(r.aviso)
     }
 
     @Test fun `si el servicio falla responde el motor local con aviso`() = runBlocking<Unit> {
         val (_, uc) = caso(ResultadoRemoto.Fallo(ResultadoRemoto.Motivo.CUOTA_AGOTADA, "Límite diario alcanzado"))
-        val r = uc("¿Qué pagos debo priorizar?", emptyList(), usarHaiku = true)
+        val r = uc("¿Qué pagos debo priorizar?", emptyList())
         assertEquals(OrigenRespuesta.LOCAL, r.origen)
         assertEquals("Límite diario alcanzado", r.aviso)
         assertTrue(r.respuesta.texto.contains("Luz"))

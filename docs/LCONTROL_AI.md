@@ -5,13 +5,13 @@ Asistente dentro de LControl que analiza **solo los datos que el usuario registr
 | Capa | Dónde corre | Red | Siempre activa |
 |---|---|---|---|
 | Motor de análisis (métricas, evaluación, recomendaciones, respuestas por reglas) | En el teléfono, Kotlin determinista (`domain/asistente`) | No | Sí |
-| Redacción con Claude Haiku (`claude-haiku-5-5`) | Servicio propio `LControlAI.Api` → Anthropic | Sí | Solo con consentimiento (Más › LControl AI › ajustes) |
+| Respuestas con Claude Haiku (`claude-haiku-5-5`), en streaming | Servicio propio `LControlAI.Api` → Anthropic | Sí | Sí (sin conexión responde el motor local) |
 
-El asistente **nunca modifica** ingresos, gastos, pagos ni préstamos: solo lee y, como mucho, navega a Movimientos.
+El asistente **nunca modifica** ingresos, gastos, pagos ni préstamos: solo lee y, como mucho, navega a Movimientos. Si el usuario pide registrar algo, le indica que use el botón Registrar.
 
 ## 1. Qué datos salen del teléfono
 
-Solo cuando el usuario activa Haiku, y solo en cada pregunta:
+En cada pregunta (los ajustes del asistente lo explican; no hay interruptor):
 
 - Totales y porcentajes del mes, por categoría y serie de 6 meses.
 - Los 10 gastos más altos del mes: **concepto y categoría** (textos truncados a 60 caracteres, sin saltos de línea, `<>{}[]` ni backticks).
@@ -21,7 +21,7 @@ Solo cuando el usuario activa Haiku, y solo en cada pregunta:
 
 **Nunca** se envían nombres de beneficiarios, teléfonos, observaciones ni la base de datos. Los modelos de entrada (`DatosFinancieros`) no tienen esos campos, y `LecturaFinancieraTest` lo comprueba.
 
-La clave de Anthropic vive **solo en el servidor** (`ANTHROPIC_API_KEY`); el APK guarda únicamente un token de instalación cifrado con Android Keystore (`noBackupFilesDir/lcontrol_ai.token`). Al desactivar Haiku el token se borra.
+La clave de Anthropic vive **solo en el servidor** (`ANTHROPIC_API_KEY`); el APK guarda únicamente un token de instalación cifrado con Android Keystore (`noBackupFilesDir/lcontrol_ai.token`).
 
 ## 2. Métricas (`AnalizadorFinanciero`)
 
@@ -78,7 +78,7 @@ Cada una trae situación con cifras reales, acción concreta y resultado estimad
 ## 5. Respuestas
 
 - **Local** (`RespondedorLocal`): detecta la intención por palabras clave y responde con la estructura Situación actual → Análisis → Oportunidad → Recomendación → Resultado estimado. Se etiqueta "Calculado en tu dispositivo".
-- **Haiku** (`ResponderPreguntaUseCase`): siempre se calcula antes la respuesta local. Si Haiku responde, `VerificadorCifras` comprueba que cada `RD$` exista en el análisis (o sea suma/diferencia de dos valores conocidos, ±1 peso, o redondeo a centenas). Si no, se muestra el aviso "Algunas cifras fueron calculadas por el asistente…". Si el servicio falla (sin red, cuota, 401, 5xx) se muestra la respuesta local con el motivo.
+- **Haiku** (`ResponderPreguntaUseCase`): cada pregunta va a `/v1/chat/stream`; el chat muestra tres puntos animados hasta el primer trozo y luego el texto mientras se escribe. El prompt pide responder solo lo preguntado, no repetir el resumen en los seguimientos y armar planes de pago o ahorro paso a paso. Al terminar, `VerificadorCifras` comprueba que cada `RD$` exista en el análisis (o sea suma/diferencia de dos valores conocidos, ±1 peso, o redondeo a centenas). Si no, se muestra el aviso "Algunas cifras fueron calculadas por el asistente…". Si el servicio falla (sin red, cuota, 401, 5xx) se muestra la respuesta local con el motivo.
 - **Fuera de tema**: mensaje fijo, tanto en local como cuando Haiku marca `fueraDeTema`.
 
 ## 6. Historial
@@ -108,6 +108,17 @@ Base URL: `BuildConfig.LCONTROL_AI_URL` (`lcontrol.aiBaseUrl` en `gradle.propert
   "fueraDeTema": false
 }
 ```
+
+`POST /v1/chat/stream` — mismo cuerpo y token. Responde `text/event-stream`, una línea `data: {json}` por evento:
+
+```
+data: {"tipo":"texto","texto":"Primero paga "}
+data: {"tipo":"texto","texto":"la luz…"}
+data: {"tipo":"fin","fueraDeTema":false}            // si trae "texto", sustituye a todo lo recibido
+data: {"tipo":"error","error":"…"}                  // en lugar de fin, si Anthropic falla
+```
+
+La app usa `/v1/chat/stream`; si el servidor responde 404 (versión anterior) cae a `/v1/chat`. Un stream que se corta sin `fin` se trata como sin conexión.
 
 | Código | Significado en la app |
 |---|---|

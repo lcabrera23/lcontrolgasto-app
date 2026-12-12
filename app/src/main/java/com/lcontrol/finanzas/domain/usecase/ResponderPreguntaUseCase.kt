@@ -28,9 +28,9 @@ data class RespuestaFinal(
 )
 
 /**
- * Flujo de una pregunta: lee los datos frescos, calcula en Kotlin y, solo si el usuario lo activó,
- * pide a Claude Haiku que redacte con el resumen. Si el servicio falla, responde el motor local.
- * Nunca modifica datos financieros.
+ * Flujo de una pregunta: lee los datos frescos, calcula en Kotlin y pide a Claude Haiku que responda
+ * con el resumen (en streaming: [alEscribir] recibe el texto mientras se escribe). Si el servicio falla,
+ * responde el motor local. Nunca modifica datos financieros.
  */
 class ResponderPreguntaUseCase @Inject constructor(
     private val lectura: LecturaFinancieraRepositorio,
@@ -43,14 +43,15 @@ class ResponderPreguntaUseCase @Inject constructor(
         return AnalisisActual(a, EvaluadorFinanciero.evaluar(a))
     }
 
-    suspend operator fun invoke(pregunta: String, historial: List<TurnoPrevio>, usarHaiku: Boolean): RespuestaFinal {
+    suspend operator fun invoke(
+        pregunta: String,
+        historial: List<TurnoPrevio>,
+        alEscribir: (String) -> Unit = {},
+    ): RespuestaFinal {
         val actual = analizar()
         val (a, e) = actual
-        val local = RespondedorLocal.responder(pregunta, a, e)
-        if (!usarHaiku) return RespuestaFinal(local, OrigenRespuesta.LOCAL, null, actual)
-
         val contexto = ConstructorContexto.construir(a, e, GeneradorRecomendaciones.generar(a))
-        return when (val r = remoto.preguntar(pregunta, historial, contexto)) {
+        return when (val r = remoto.preguntar(pregunta, historial, contexto, alEscribir)) {
             is ResultadoRemoto.Exito -> {
                 val respuesta = if (r.respuesta.fueraDeTema) {
                     RespuestaAsistente(RespondedorLocal.MENSAJE_FUERA_DE_TEMA, fueraDeTema = true)
@@ -65,7 +66,8 @@ class ResponderPreguntaUseCase @Inject constructor(
                 val aviso = if (!respuesta.fueraDeTema && !VerificadorCifras.respaldada(redactado, a.montosConocidos())) VerificadorCifras.AVISO else null
                 RespuestaFinal(respuesta, OrigenRespuesta.HAIKU, aviso, actual)
             }
-            is ResultadoRemoto.Fallo -> RespuestaFinal(local, OrigenRespuesta.LOCAL, r.mensaje, actual)
+            is ResultadoRemoto.Fallo ->
+                RespuestaFinal(RespondedorLocal.responder(pregunta, a, e), OrigenRespuesta.LOCAL, r.mensaje, actual)
         }
     }
 }

@@ -21,13 +21,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.lcontrol.finanzas.BuildConfig
 import com.lcontrol.finanzas.domain.asistente.ConversacionRepositorio
-import com.lcontrol.finanzas.domain.asistente.PreferenciasAsistente
-import com.lcontrol.finanzas.domain.asistente.ServicioAsistenteRemoto
 import com.lcontrol.finanzas.presentation.components.BarraSuperior
 import com.lcontrol.finanzas.presentation.components.BotonSecundario
 import com.lcontrol.finanzas.presentation.components.DialogoConfirmacion
 import com.lcontrol.finanzas.presentation.components.EtiquetaColor
-import com.lcontrol.finanzas.presentation.components.FilaInterruptor
 import com.lcontrol.finanzas.presentation.components.TarjetaLControl
 import com.lcontrol.finanzas.presentation.theme.Espaciado
 import com.lcontrol.finanzas.presentation.theme.LControlTheme
@@ -39,40 +36,22 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Texto del consentimiento: qué sale del teléfono y qué no. */
-internal const val TEXTO_CONSENTIMIENTO =
-    "Al activarlo, cada pregunta envía al servicio de LControl un resumen de tus cifras del mes: totales, " +
-        "porcentajes, categorías y los 10 gastos más altos (concepto y categoría). Ese resumen se redacta con " +
-        "Claude Haiku (Anthropic).\n\nNunca se envían nombres de beneficiarios, teléfonos, observaciones ni tu base " +
-        "de datos. El historial del chat se queda en este teléfono.\n\nPuedes desactivarlo cuando quieras; " +
-        "sin conexión el asistente responde con el análisis local."
+/** Qué sale del teléfono y qué no, en cada pregunta a LControl AI. */
+internal const val TEXTO_PRIVACIDAD =
+    "Cada pregunta envía al servicio de LControl un resumen de tus cifras del mes: totales, porcentajes, " +
+        "categorías y los 10 gastos más altos (concepto y categoría). Claude Haiku (Anthropic) redacta la respuesta " +
+        "con ese resumen.\n\nNunca se envían nombres de beneficiarios, teléfonos, observaciones ni tu base de datos. " +
+        "El historial del chat se queda en este teléfono. Sin conexión, el asistente responde con el análisis local."
 
 @HiltViewModel
 class AjustesAsistenteViewModel @Inject constructor(
-    private val preferencias: PreferenciasAsistente,
-    private val servicio: ServicioAsistenteRemoto,
     private val conversaciones: ConversacionRepositorio,
 ) : ViewModel() {
-    val haikuActivo: StateFlow<Boolean> = preferencias.haikuActivo
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
-
     val totalConversaciones: StateFlow<Int> = conversaciones.observarConversaciones()
         .map { it.size }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val servicioConfigurado: Boolean = BuildConfig.LCONTROL_AI_URL.isNotBlank()
-
-    fun activarHaiku() {
-        viewModelScope.launch { preferencias.guardarHaikuActivo(true) }
-    }
-
-    /** Revocar el consentimiento también olvida el token de instalación. */
-    fun desactivarHaiku() {
-        viewModelScope.launch {
-            preferencias.guardarHaikuActivo(false)
-            servicio.olvidarRegistro()
-        }
-    }
 
     fun borrarHistorial() {
         viewModelScope.launch { conversaciones.eliminarTodo() }
@@ -81,9 +60,7 @@ class AjustesAsistenteViewModel @Inject constructor(
 
 @Composable
 fun AjustesAsistenteScreen(onAtras: () -> Unit, viewModel: AjustesAsistenteViewModel = hiltViewModel()) {
-    val activo by viewModel.haikuActivo.collectAsStateWithLifecycle()
     val total by viewModel.totalConversaciones.collectAsStateWithLifecycle()
-    var pedirConsentimiento by remember { mutableStateOf(false) }
     var confirmarBorrado by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
@@ -96,7 +73,7 @@ fun AjustesAsistenteScreen(onAtras: () -> Unit, viewModel: AjustesAsistenteViewM
                 Text("Análisis en tu teléfono", style = MaterialTheme.typography.titleSmall)
                 Text(
                     "Las métricas, la evaluación y las recomendaciones se calculan siempre en este dispositivo, " +
-                        "sin conexión y solo con lo que registraste.",
+                        "solo con lo que registraste.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -104,17 +81,11 @@ fun AjustesAsistenteScreen(onAtras: () -> Unit, viewModel: AjustesAsistenteViewM
             }
 
             TarjetaLControl(Modifier.fillMaxWidth()) {
-                FilaInterruptor(
-                    titulo = "Redactar con Claude Haiku",
-                    detalle = "Respuestas más naturales. Envía un resumen de tus cifras, nunca nombres ni notas.",
-                    marcado = activo,
-                    onCambio = { quiere -> if (quiere) pedirConsentimiento = true else viewModel.desactivarHaiku() },
-                )
-                val (estado, color) = when {
-                    !viewModel.servicioConfigurado -> "Servicio no configurado en esta versión" to LControlTheme.colores.vencido
-                    activo -> "Activo · requiere conexión a internet" to LControlTheme.colores.ingreso
-                    else -> "Desactivado · solo análisis local" to LControlTheme.colores.informacion
-                }
+                Text("Respuestas con Claude Haiku", style = MaterialTheme.typography.titleSmall)
+                Text(TEXTO_PRIVACIDAD, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val (estado, color) =
+                    if (viewModel.servicioConfigurado) "Siempre activo · requiere conexión a internet" to LControlTheme.colores.ingreso
+                    else "Servicio no configurado en esta versión" to LControlTheme.colores.vencido
                 EtiquetaColor(estado, color, Modifier.padding(top = Espaciado.s))
             }
 
@@ -141,15 +112,6 @@ fun AjustesAsistenteScreen(onAtras: () -> Unit, viewModel: AjustesAsistenteViewM
         }
     }
 
-    if (pedirConsentimiento) {
-        DialogoConfirmacion(
-            titulo = "¿Activar Claude Haiku?",
-            mensaje = TEXTO_CONSENTIMIENTO,
-            textoConfirmar = "Activar",
-            onConfirmar = { pedirConsentimiento = false; viewModel.activarHaiku() },
-            onCancelar = { pedirConsentimiento = false },
-        )
-    }
     if (confirmarBorrado) {
         DialogoConfirmacion(
             titulo = "¿Borrar todo el historial?",

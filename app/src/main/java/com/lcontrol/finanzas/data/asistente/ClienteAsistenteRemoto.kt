@@ -31,6 +31,12 @@ import javax.inject.Singleton
     val fueraDeTema: Boolean = false,
 )
 @Serializable internal data class RespuestaError(val error: String? = null)
+@Serializable internal data class EventoStreamDto(
+    val tipo: String,
+    val texto: String? = null,
+    val fueraDeTema: Boolean? = null,
+    val error: String? = null,
+)
 
 data class RespuestaHttp(val codigo: Int, val cuerpo: String)
 
@@ -38,30 +44,69 @@ data class RespuestaHttp(val codigo: Int, val cuerpo: String)
 fun interface TransporteHttp {
     @Throws(IOException::class)
     fun post(url: String, cuerpo: String, token: String?): RespuestaHttp
+
+    /**
+     * POST cuya respuesta 2xx se lee línea a línea (Server-Sent Events) y se entrega a [alLinea] en cuanto
+     * llega; en ese caso el cuerpo devuelto va vacío. Si no es 2xx devuelve el cuerpo completo del error.
+     */
+    @Throws(IOException::class)
+    fun postStream(url: String, cuerpo: String, token: String?, alLinea: (String) -> Unit): RespuestaHttp {
+        val r = post(url, cuerpo, token)
+        if (r.codigo !in 200..299) return r
+        r.cuerpo.lineSequence().forEach(alLinea)
+        return RespuestaHttp(r.codigo, "")
+    }
 }
 
 class TransporteHttpUrlConnection @Inject constructor() : TransporteHttp {
     override fun post(url: String, cuerpo: String, token: String?): RespuestaHttp {
-        val c = URL(url).openConnection() as HttpURLConnection
+        val c = abrir(url, cuerpo, token, "application/json")
         try {
-            c.requestMethod = "POST"
-            c.connectTimeout = 15_000
-            c.readTimeout = 45_000
-            c.doOutput = true
-            c.useCaches = false
-            c.instanceFollowRedirects = false
-            c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            c.setRequestProperty("Accept", "application/json")
-            token?.let { c.setRequestProperty("Authorization", "Bearer $it") }
-            c.outputStream.use { it.write(cuerpo.encodeToByteArray()) }
             val codigo = c.responseCode
             val flujo = if (codigo in 200..299) c.inputStream else c.errorStream
-            val texto = flujo?.use { s -> s.readBytes().take(MAX_RESPUESTA).toByteArray().decodeToString() }.orEmpty()
-            return RespuestaHttp(codigo, texto)
+            return RespuestaHttp(codigo, leerLimitado(flujo))
         } finally {
             c.disconnect()
         }
     }
+
+    override fun postStream(url: String, cuerpo: String, token: String?, alLinea: (String) -> Unit): RespuestaHttp {
+        val c = abrir(url, cuerpo, token, "text/event-stream")
+        try {
+            val codigo = c.responseCode
+            if (codigo !in 200..299) return RespuestaHttp(codigo, leerLimitado(c.errorStream))
+            c.inputStream.bufferedReader(Charsets.UTF_8).use { lector ->
+                var leidos = 0
+                while (true) {
+                    val linea = lector.readLine() ?: break
+                    leidos += linea.length
+                    if (leidos > MAX_RESPUESTA) break
+                    alLinea(linea)
+                }
+            }
+            return RespuestaHttp(codigo, "")
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    private fun abrir(url: String, cuerpo: String, token: String?, acepta: String): HttpURLConnection {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.requestMethod = "POST"
+        c.connectTimeout = 15_000
+        c.readTimeout = 45_000 // entre trozos: el streaming manda datos continuamente
+        c.doOutput = true
+        c.useCaches = false
+        c.instanceFollowRedirects = false
+        c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        c.setRequestProperty("Accept", acepta)
+        token?.let { c.setRequestProperty("Authorization", "Bearer $it") }
+        c.outputStream.use { it.write(cuerpo.encodeToByteArray()) }
+        return c
+    }
+
+    private fun leerLimitado(flujo: java.io.InputStream?): String =
+        flujo?.use { s -> s.readBytes().take(MAX_RESPUESTA).toByteArray().decodeToString() }.orEmpty()
 
     private companion object {
         const val MAX_RESPUESTA = 256 * 1024
@@ -89,6 +134,7 @@ class ClienteAsistenteRemoto(
         pregunta: String,
         historial: List<TurnoPrevio>,
         contexto: ContextoFinanciero,
+        alEscribir: (String) -> Unit,
     ): ResultadoRemoto = withContext(Dispatchers.IO) {
         if (urlBase.isBlank()) {
             return@withContext ResultadoRemoto.Fallo(Motivo.NO_CONFIGURADO, "El servicio LControl AI no está configurado en esta versión.")
@@ -104,21 +150,63 @@ class ClienteAsistenteRemoto(
             ),
         )
         try {
-            var respuesta = enviarChat(cuerpo, token() ?: return@withContext falloRegistro())
+            var token = token() ?: return@withContext falloRegistro()
+            var lector = LectorStream(alEscribir)
+            var respuesta = enviarStream(cuerpo, token, lector)
             if (respuesta.codigo == HttpURLConnection.HTTP_UNAUTHORIZED) {
                 // Token revocado o vencido: un único reintento con registro nuevo.
                 almacen.borrar()
-                respuesta = enviarChat(cuerpo, token() ?: return@withContext falloRegistro())
+                token = token() ?: return@withContext falloRegistro()
+                lector = LectorStream(alEscribir)
+                respuesta = enviarStream(cuerpo, token, lector)
             }
-            interpretar(respuesta)
+            when {
+                respuesta.codigo in 200..299 -> lector.resultado()
+                // Servidor anterior, sin streaming: respuesta completa de una vez.
+                respuesta.codigo == HttpURLConnection.HTTP_NOT_FOUND -> interpretar(enviarChat(cuerpo, token))
+                else -> interpretar(respuesta)
+            }
         } catch (_: IOException) {
             ResultadoRemoto.Fallo(Motivo.SIN_CONEXION, "Sin conexión con LControl AI. Respondo con el análisis local.")
         }
     }
 
-    override suspend fun olvidarRegistro() = withContext(Dispatchers.IO) { almacen.borrar() }
-
     private fun enviarChat(cuerpo: String, token: String) = transporte.post("$urlBase/v1/chat", cuerpo, token)
+
+    private fun enviarStream(cuerpo: String, token: String, lector: LectorStream) =
+        transporte.postStream("$urlBase/v1/chat/stream", cuerpo, token, lector::linea)
+
+    /** Acumula los eventos `data: {json}` de /v1/chat/stream. */
+    private inner class LectorStream(private val alEscribir: (String) -> Unit) {
+        private val texto = StringBuilder()
+        private var fin: EventoStreamDto? = null
+        private var error: String? = null
+
+        fun linea(linea: String) {
+            if (!linea.startsWith("data:")) return
+            val evento = runCatching { json.decodeFromString(EventoStreamDto.serializer(), linea.removePrefix("data:").trim()) }
+                .getOrNull() ?: return
+            when (evento.tipo) {
+                "texto" -> evento.texto?.takeIf { it.isNotEmpty() && texto.length < MAX_TEXTO_RESPUESTA }?.let {
+                    texto.append(it)
+                    alEscribir(texto.toString())
+                }
+                "fin" -> fin = evento
+                "error" -> error = evento.error?.take(200) ?: "LControl AI no está disponible en este momento."
+            }
+        }
+
+        fun resultado(): ResultadoRemoto {
+            error?.let { return ResultadoRemoto.Fallo(Motivo.SERVICIO_NO_DISPONIBLE, it) }
+            val f = fin ?: return ResultadoRemoto.Fallo(
+                Motivo.SIN_CONEXION,
+                "Se cortó la conexión con LControl AI. Respondo con el análisis local.",
+            )
+            val final = (f.texto ?: texto.toString()).trim()
+            if (final.isEmpty()) return ResultadoRemoto.Fallo(Motivo.SERVICIO_NO_DISPONIBLE, "La respuesta de LControl AI no es válida.")
+            return ResultadoRemoto.Exito(RespuestaAsistente(final, fueraDeTema = f.fueraDeTema == true))
+        }
+    }
 
     /** Token guardado o uno nuevo del servicio; null si el registro falla. */
     private fun token(): String? {
@@ -161,5 +249,6 @@ class ClienteAsistenteRemoto(
         const val MAX_TURNOS = 10
         const val MAX_TEXTO_TURNO = 1500
         const val MAX_RECOMENDACIONES = 5
+        const val MAX_TEXTO_RESPUESTA = 20_000
     }
 }

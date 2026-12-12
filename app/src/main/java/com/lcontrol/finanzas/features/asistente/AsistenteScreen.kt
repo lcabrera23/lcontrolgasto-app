@@ -1,6 +1,14 @@
 package com.lcontrol.finanzas.features.asistente
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -92,14 +100,20 @@ fun AsistenteScreen(
     val actual by viewModel.actual.collectAsStateWithLifecycle()
     val mensajes by viewModel.mensajes.collectAsStateWithLifecycle()
     val pensando by viewModel.pensando.collectAsStateWithLifecycle()
-    val haiku by viewModel.haikuActivo.collectAsStateWithLifecycle()
+    val borrador by viewModel.borrador.collectAsStateWithLifecycle()
     val historial by viewModel.historial.collectAsStateWithLifecycle()
     var texto by rememberSaveable { mutableStateOf("") }
     var verHistorial by remember { mutableStateOf(false) }
     val lista = rememberLazyListState()
+    // El borrador se oculta en cuanto el mensaje guardado ya está en la lista.
+    val enCurso = borrador?.takeIf { it.isNotEmpty() && mensajes.lastOrNull()?.texto != it }
 
     LaunchedEffect(mensajes.size, pensando) {
         if (mensajes.isNotEmpty()) lista.animateScrollToItem(lista.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)
+    }
+    // Mientras Claude escribe, se sigue el final del texto (el desplazamiento se limita al final de la lista).
+    LaunchedEffect(enCurso?.length) {
+        if (enCurso != null) lista.scrollToItem(lista.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1, Int.MAX_VALUE)
     }
 
     fun enviar(t: String) {
@@ -119,14 +133,17 @@ fun AsistenteScreen(
             contentPadding = PaddingValues(Espaciado.pantalla),
             verticalArrangement = Arrangement.spacedBy(Espaciado.m),
         ) {
-            item { EtiquetaPrivacidad(haiku, onAbrirAjustes) }
+            item { EtiquetaPrivacidad(onAbrirAjustes) }
             actual?.let { a ->
                 item { CuadriculaIndicadoresIA(a) }
                 item { TarjetaEvaluacion(a) }
                 if (mensajes.isEmpty()) item { Burbuja(RolMensaje.ASISTENTE, viewModel.bienvenida(a), OrigenRespuesta.LOCAL) }
             } ?: item { Box(Modifier.fillMaxWidth().padding(Espaciado.xl), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
             items(mensajes, key = { it.id }) { m -> MensajeChat(m, onVerMovimientos) }
-            if (pensando) item { Pensando() }
+            when {
+                enCurso != null -> item(key = "borrador") { Burbuja(RolMensaje.ASISTENTE, enCurso, origen = null) }
+                pensando -> item(key = "escribiendo") { Escribiendo() }
+            }
         }
         Sugerencias(habilitado = !pensando, onElegir = ::enviar)
         Entrada(texto, { texto = it.take(1000) }, habilitado = !pensando, onEnviar = { enviar(texto) })
@@ -144,7 +161,7 @@ fun AsistenteScreen(
 }
 
 @Composable
-private fun EtiquetaPrivacidad(haiku: Boolean, onAbrirAjustes: () -> Unit) {
+private fun EtiquetaPrivacidad(onAbrirAjustes: () -> Unit) {
     val color = LControlTheme.colores.ingreso
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(color.contenedor).clickable(onClick = onAbrirAjustes)
@@ -154,8 +171,7 @@ private fun EtiquetaPrivacidad(haiku: Boolean, onAbrirAjustes: () -> Unit) {
         Icon(Icons.Rounded.Shield, contentDescription = null, tint = color.contenido, modifier = Modifier.size(18.dp))
         Spacer(Modifier.size(Espaciado.s))
         Text(
-            if (haiku) "Cálculos en tu dispositivo · redacción con Claude Haiku (se envía un resumen, sin nombres)"
-            else "Análisis en tu dispositivo · nada sale del teléfono",
+            "Cálculos en tu dispositivo · respuestas con Claude Haiku (se envía un resumen, sin nombres)",
             style = MaterialTheme.typography.labelMedium,
             color = color.contenido,
         )
@@ -319,12 +335,46 @@ private fun TarjetaRecomendacion(r: Recomendacion, onVerMovimientos: () -> Unit)
     }
 }
 
+/** Burbuja con tres puntos que suben y bajan en cadena, como en un chat cuando el otro está escribiendo. */
 @Composable
-private fun Pensando() {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics { contentDescription = "Analizando" }) {
-        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = LControlTheme.colores.marcaOscura)
-        Spacer(Modifier.size(Espaciado.s))
-        Text("Analizando tus registros…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Escribiendo() {
+    val transicion = rememberInfiniteTransition(label = "escribiendo")
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = Espaciado.l, vertical = Espaciado.m)
+            .semantics { contentDescription = "LControl AI está escribiendo" },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(3) { i ->
+            val fase by transicion.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = keyframes {
+                        durationMillis = 1_200
+                        0f at 0
+                        1f at 300 using FastOutSlowInEasing
+                        0f at 600
+                    },
+                    initialStartOffset = StartOffset(i * 150),
+                ),
+                label = "punto$i",
+            )
+            Box(
+                Modifier
+                    .graphicsLayer {
+                        translationY = -4.dp.toPx() * fase
+                        alpha = 0.35f + 0.65f * fase
+                    }
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(color),
+            )
+        }
     }
 }
 

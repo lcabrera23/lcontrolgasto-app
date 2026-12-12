@@ -6,7 +6,6 @@ import com.lcontrol.finanzas.core.fecha.Reloj
 import com.lcontrol.finanzas.domain.asistente.Conversacion
 import com.lcontrol.finanzas.domain.asistente.ConversacionRepositorio
 import com.lcontrol.finanzas.domain.asistente.MensajeAsistente
-import com.lcontrol.finanzas.domain.asistente.PreferenciasAsistente
 import com.lcontrol.finanzas.domain.asistente.RespondedorLocal
 import com.lcontrol.finanzas.domain.asistente.RolMensaje
 import com.lcontrol.finanzas.domain.asistente.TurnoPrevio
@@ -23,14 +22,16 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 val PREGUNTAS_SUGERIDAS = listOf(
     "Analiza mis finanzas",
+    "¿Qué debo pagar primero?",
+    "Hazme un plan de pagos",
     "¿Qué debo mejorar?",
-    "¿Dónde gasto más dinero?",
     "¿Cuánto puedo ahorrar?",
-    "¿Qué pagos debo priorizar?",
+    "¿Dónde gasto más dinero?",
     "¿Cómo están mis deudas?",
 )
 
@@ -39,7 +40,6 @@ val PREGUNTAS_SUGERIDAS = listOf(
 class AsistenteViewModel @Inject constructor(
     private val responder: ResponderPreguntaUseCase,
     private val conversaciones: ConversacionRepositorio,
-    private val preferencias: PreferenciasAsistente,
     private val reloj: Reloj,
 ) : ViewModel() {
 
@@ -59,8 +59,9 @@ class AsistenteViewModel @Inject constructor(
     val historial: StateFlow<List<Conversacion>> = conversaciones.observarConversaciones()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val haikuActivo: StateFlow<Boolean> = preferencias.haikuActivo
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    /** Texto de la respuesta mientras Claude la escribe; null cuando no hay ninguna en curso. */
+    private val _borrador = MutableStateFlow<String?>(null)
+    val borrador: StateFlow<String?> = _borrador.asStateFlow()
 
     init {
         refrescar()
@@ -83,7 +84,7 @@ class AsistenteViewModel @Inject constructor(
                 // Seguimiento: últimos turnos en texto; las cifras se vuelven a calcular en cada pregunta.
                 val previos = conversaciones.ultimos(id, MAX_TURNOS_PREVIOS).map { TurnoPrevio(it.rol, it.texto) }
                 conversaciones.agregar(MensajeAsistente(conversacionId = id, rol = RolMensaje.USUARIO, texto = pregunta, creadoEn = ahora()))
-                val r = responder(pregunta, previos, usarHaiku = preferencias.haikuActivo.first())
+                val r = responder(pregunta, previos) { parcial -> _borrador.value = parcial }
                 _actual.value = r.actual
                 conversaciones.agregar(
                     MensajeAsistente(
@@ -96,7 +97,10 @@ class AsistenteViewModel @Inject constructor(
                         creadoEn = ahora(),
                     ),
                 )
+                // El borrador sigue visible hasta que el mensaje guardado aparece en la lista (sin parpadeo).
+                withTimeoutOrNull(1_000) { mensajes.first { it.lastOrNull()?.rol == RolMensaje.ASISTENTE && it.last().texto == r.respuesta.texto } }
             } finally {
+                _borrador.value = null
                 _pensando.value = false
             }
         }
