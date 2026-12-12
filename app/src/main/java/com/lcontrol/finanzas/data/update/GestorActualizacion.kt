@@ -3,6 +3,7 @@ package com.lcontrol.finanzas.data.update
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import com.lcontrol.finanzas.BuildConfig
@@ -43,14 +44,22 @@ class GestorActualizacion @Inject constructor(
 
     val configurado: Boolean get() = !BuildConfig.UPDATE_MANIFEST_URL.contains("example")
 
-    /** [manual] = botón "Buscar"; si no, como mucho una vez cada 24 h y en silencio si falla. */
+    private var ultimaAutomatica = 0L
+
+    /**
+     * [manual] = botón "Buscar". Si no, se busca cada vez que la app se abre o vuelve a primer plano
+     * (como mucho cada 5 min) y en silencio si falla; cada búsqueda vuelve a mostrar el aviso.
+     */
     fun buscar(manual: Boolean) {
         if (!configurado || trabajo?.isActive == true) return
+        if (!manual) {
+            if (actualizando()) return
+            val ahora = SystemClock.elapsedRealtime()
+            if (ultimaAutomatica != 0L && ahora - ultimaAutomatica < 5 * 60_000L) return
+            ultimaAutomatica = ahora
+            avisoDescartado.value = false
+        }
         trabajo = alcance.launch {
-            if (!manual) {
-                val ultima = preferencias.ultimaVerificacion()
-                if (ultima != null && System.currentTimeMillis() - ultima < 24 * 3_600_000L) return@launch
-            }
             if (manual) _estado.value = EstadoActualizacion.Buscando
             runCatching { cliente.leerManifiesto(BuildConfig.UPDATE_MANIFEST_URL) }
                 .onSuccess { info ->
@@ -67,9 +76,18 @@ class GestorActualizacion @Inject constructor(
                 }
                 .onFailure { e ->
                     Log.i("LControl", "Sin actualización: ${e.message}")
-                    _estado.value = if (manual) EstadoActualizacion.Error(e.message ?: "No se pudo buscar la actualización") else EstadoActualizacion.Inactivo
+                    // En automático, sin red se conserva lo que ya se sabía (un aviso pendiente sigue visible).
+                    if (manual) _estado.value = EstadoActualizacion.Error(e.message ?: "No se pudo buscar la actualización")
                 }
         }
+    }
+
+    /** Hay una descarga, verificación o instalación en curso: no se vuelve a buscar encima. */
+    private fun actualizando(): Boolean = when (_estado.value) {
+        is EstadoActualizacion.Descargando, is EstadoActualizacion.Verificando,
+        is EstadoActualizacion.FaltaPermiso, is EstadoActualizacion.Instalando,
+        EstadoActualizacion.Buscando -> true
+        else -> false
     }
 
     fun descargarEInstalar() {

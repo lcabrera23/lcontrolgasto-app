@@ -63,7 +63,7 @@ Documentación detallada: [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) (diseño 
 - **Notificaciones** locales: vencimientos (anticipación de 0 a 7 días y hora preferida), pagos pendientes y resumen.
 - **Respaldo** cifrado `.lcbak` (AES-256-GCM con contraseña), restauración con vista previa y exportación **CSV** compatible con Excel.
 - **Importar de la web**: asistente para pasar los compromisos de la antigua web como gastos fijos.
-- **Actualizaciones**: busca una versión nueva, la descarga, verifica su SHA-256 y que esté firmada con el mismo certificado, y la instala.
+- **Actualizaciones**: cada vez que se abre la app (o vuelve a primer plano) busca una versión nueva. Si la hay, muestra un aviso que la descarga, verifica su SHA-256 y que esté firmada con el mismo certificado, y la instala. Si la versión es obligatoria, el aviso no se puede cerrar hasta actualizar.
 
 ---
 
@@ -118,6 +118,7 @@ La URL de producción se toma de `lcontrol.aiBaseUrl` (`gradle.properties` o `lo
    ```powershell
    .\scripts\publicar-version.ps1 -Notas "Novedad 1", "Novedad 2"
    ```
-3. Copia `dist\LControlGasto-<versión>.apk` y después `dist\version.json` a la carpeta de actualizaciones del servidor. Las apps instaladas lo detectan solas.
+   Por defecto la versión es **obligatoria** (`minSupportedVersionCode` = el nuevo `versionCode`): al abrir la app se pide actualizar y no se puede seguir sin hacerlo. Para una versión opcional añade `-MinSupportedVersionCode 0`.
+3. Copia `dist\LControlGasto-<versión>.apk` y después `dist\version.json` a la carpeta de actualizaciones del servidor. Las apps instaladas lo detectan al abrirse.
 
 **Guarda una copia del keystore de release**: si se pierde, ya no se pueden publicar actualizaciones.

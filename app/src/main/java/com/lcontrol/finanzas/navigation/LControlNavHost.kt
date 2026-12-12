@@ -1,6 +1,5 @@
 package com.lcontrol.finanzas.navigation
 
-import com.lcontrol.finanzas.data.update.GestorActualizacion
 import com.lcontrol.finanzas.presentation.components.avisar
 import com.lcontrol.finanzas.features.ajustes.ActualizacionesScreen
 import com.lcontrol.finanzas.features.ajustes.AvisoActualizacion
@@ -62,7 +61,7 @@ import com.lcontrol.finanzas.presentation.theme.LControlTheme
 import kotlinx.coroutines.launch
 
 @Composable
-fun LControlRaiz(actualizacion: GestorActualizacion) {
+fun LControlRaiz() {
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
     val alcance = rememberCoroutineScope()
@@ -76,7 +75,7 @@ fun LControlRaiz(actualizacion: GestorActualizacion) {
         if (mensaje != null) alcance.launch { snackbar.avisar(mensaje) }
     }
 
-    AvisoActualizacion(actualizacion, onVer = { nav.navigate(RutaActualizaciones) { launchSingleTop = true } })
+    AvisoActualizacion()
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,

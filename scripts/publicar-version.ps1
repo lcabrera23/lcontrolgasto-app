@@ -9,11 +9,13 @@
   Resultado en dist\: LControlGasto-<versionName>.apk y version.json. Cópialos a la carpeta de
   actualizaciones de LControlAI.Api en el servidor (primero el APK, luego version.json).
   -UrlBase solo cambia si el APK se sirve desde otro sitio.
+  -MinSupportedVersionCode: por defecto es el versionCode publicado, así que la actualización es
+  OBLIGATORIA (la app la pide al abrirse y no deja seguir hasta actualizar). Pasa 0 para que sea opcional.
 #>
 param(
     [string]$UrlBase = 'https://apicontrol.alltotalit.com/v1/actualizacion',
     [string[]]$Notas = @(),
-    [int]$MinSupportedVersionCode = 0
+    [int]$MinSupportedVersionCode = -1
 )
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path -Parent $PSScriptRoot
@@ -30,6 +32,7 @@ Get-Content 'gradle.properties' | Where-Object { $_ -match '^\s*lcontrol\.' } | 
 }
 $versionCode = [int]$props['lcontrol.versionCode']
 $versionName = $props['lcontrol.versionName']
+if ($MinSupportedVersionCode -lt 0) { $MinSupportedVersionCode = $versionCode }
 
 if (-not $env:JAVA_HOME) { $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr' }
 # Gradle escribe avisos en stderr; con 'Stop' PowerShell 5.1 los trataría como error.

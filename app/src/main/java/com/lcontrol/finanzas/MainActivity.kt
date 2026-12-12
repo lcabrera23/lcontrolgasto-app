@@ -69,7 +69,7 @@ class MainActivity : FragmentActivity() {
                         when (asistenteVisto) {
                             null -> Unit
                             false -> if (libre) AsistenteScreen()
-                            true -> LControlRaiz(viewModel.actualizacion)
+                            true -> LControlRaiz()
                         }
                     }
                     when (bloqueo) {
@@ -86,6 +86,9 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         viewModel.gestor.alVolver()
+        // Cada vez que se abre la app (o vuelve a primer plano) se busca versión nueva y, si la hay, se pide actualizar.
+        viewModel.actualizacion.revisarPermiso()
+        viewModel.actualizacion.buscar(manual = false)
     }
 
     override fun onStop() {
@@ -138,7 +141,5 @@ class MainViewModel @Inject constructor(
             runCatching { generarRecurrentes() }.onFailure { Log.e("LControl", "Error generando recurrentes", it) }
         }
         viewModelScope.launch { programador.programar(preferencias.recordatorios.first()) }
-        // Como mucho una vez al día y en silencio si no hay red.
-        actualizacion.buscar(manual = false)
     }
 }

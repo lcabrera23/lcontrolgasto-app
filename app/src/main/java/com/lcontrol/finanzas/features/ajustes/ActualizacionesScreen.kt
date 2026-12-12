@@ -147,31 +147,66 @@ private fun Novedades(info: InfoVersion, obligatoria: Boolean) {
     info.releaseNotes.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = Espaciado.xxs)) }
 }
 
-/** Aviso al abrir la app cuando hay versión nueva. Si es obligatoria no se puede cerrar. */
+/**
+ * Aviso al abrir la app cuando hay versión nueva: descarga e instala desde el propio aviso, con progreso.
+ * Si es obligatoria (versión instalada < minSupportedVersionCode) no se puede cerrar hasta actualizar.
+ */
 @Composable
-fun AvisoActualizacion(gestor: GestorActualizacion, onVer: () -> Unit) {
+fun AvisoActualizacion(viewModel: ActualizacionesViewModel = hiltViewModel()) {
+    val gestor = viewModel.gestor
     val estado by gestor.estado.collectAsStateWithLifecycle()
     val descartado by gestor.avisoDescartado.collectAsStateWithLifecycle()
-    val e = estado as? EstadoActualizacion.Disponible ?: return
-    if (descartado && !e.obligatoria) return
+    val info = when (val e = estado) {
+        is EstadoActualizacion.Disponible -> e.info
+        is EstadoActualizacion.Descargando -> e.info
+        is EstadoActualizacion.Verificando -> e.info
+        is EstadoActualizacion.FaltaPermiso -> e.info
+        is EstadoActualizacion.Instalando -> e.info
+        is EstadoActualizacion.Error -> e.info
+        else -> null
+    } ?: return
+    val obligatoria = BuildConfig.VERSION_CODE < info.minSupportedVersionCode
+    if (descartado && !obligatoria) return
+    val cerrar = { gestor.avisoDescartado.value = true }
+    val puedeCerrar = !obligatoria && (estado is EstadoActualizacion.Disponible || estado is EstadoActualizacion.Error)
+
     AlertDialog(
-        onDismissRequest = { if (!e.obligatoria) gestor.avisoDescartado.value = true },
-        properties = DialogProperties(dismissOnBackPress = !e.obligatoria, dismissOnClickOutside = !e.obligatoria),
-        title = { Text("Nueva versión ${e.info.versionName}") },
+        onDismissRequest = { if (puedeCerrar) cerrar() },
+        properties = DialogProperties(dismissOnBackPress = puedeCerrar, dismissOnClickOutside = puedeCerrar),
+        title = { Text("Nueva versión ${info.versionName}") },
         text = {
-            Column {
-                if (e.obligatoria) Text("Esta actualización es necesaria para seguir usando la app.")
-                e.info.releaseNotes.take(5).forEach { Text("• $it") }
+            Column(verticalArrangement = Arrangement.spacedBy(Espaciado.xs)) {
+                if (obligatoria) Text("Actualiza para seguir usando LControl.", color = LControlTheme.colores.vencido.contenido)
+                when (val e = estado) {
+                    is EstadoActualizacion.Descargando -> {
+                        Text("Descargando ${(e.progreso * 100).toInt()} %")
+                        LinearProgressIndicator({ e.progreso }, Modifier.fillMaxWidth())
+                    }
+                    is EstadoActualizacion.Verificando -> {
+                        Text("Verificando el archivo…")
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                    is EstadoActualizacion.FaltaPermiso -> Text(
+                        "Android pide que permitas a LControlGasto instalar apps. Actívalo y vuelve: la instalación sigue sola.",
+                    )
+                    is EstadoActualizacion.Instalando -> Text("Confirma la instalación en la ventana de Android.")
+                    is EstadoActualizacion.Error -> Text(e.mensaje, color = LControlTheme.colores.vencido.contenido)
+                    else -> info.releaseNotes.take(5).forEach { Text("• $it") }
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                gestor.avisoDescartado.value = true
-                onVer()
-            }) { Text("Ver y actualizar") }
+            when (estado) {
+                is EstadoActualizacion.Disponible -> TextButton(onClick = viewModel::actualizar) { Text("Actualizar ahora") }
+                is EstadoActualizacion.Error -> TextButton(onClick = viewModel::actualizar) { Text("Reintentar") }
+                is EstadoActualizacion.FaltaPermiso -> TextButton(onClick = viewModel::abrirPermiso) { Text("Abrir ajuste") }
+                else -> Unit // descargando, verificando o instalando: se espera
+            }
         },
-        dismissButton = if (e.obligatoria) null else {
-            { TextButton(onClick = { gestor.avisoDescartado.value = true }) { Text("Más tarde") } }
+        dismissButton = if (puedeCerrar) {
+            { TextButton(onClick = cerrar) { Text("Más tarde") } }
+        } else {
+            null
         },
     )
 }
