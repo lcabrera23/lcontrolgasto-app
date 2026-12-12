@@ -3,13 +3,15 @@
   Compila el APK de release firmado y genera version.json listo para subir a tu servidor.
 
 .EXAMPLE
-  .\scripts\publicar-version.ps1 -UrlBase "https://mi-servidor.com/lcontrol" -Notas "Préstamos", "Correcciones"
+  .\scripts\publicar-version.ps1 -Notas "Préstamos", "Correcciones"
 
   Antes: sube lcontrol.versionCode (y versionName) en gradle.properties.
-  Resultado en dist\: LControlGasto-<versionName>.apk y version.json. Sube ambos a -UrlBase.
+  Resultado en dist\: LControlGasto-<versionName>.apk y version.json. Cópialos a la carpeta de
+  actualizaciones de LControlAI.Api en el servidor (primero el APK, luego version.json).
+  -UrlBase solo cambia si el APK se sirve desde otro sitio.
 #>
 param(
-    [Parameter(Mandatory = $true)][string]$UrlBase,
+    [string]$UrlBase = 'https://apicontrol.alltotalit.com/v1/actualizacion',
     [string[]]$Notas = @(),
     [int]$MinSupportedVersionCode = 0
 )
@@ -55,4 +57,4 @@ $json = $manifiesto | ConvertTo-Json -Depth 3
 [System.IO.File]::WriteAllText((Join-Path $raiz 'dist\version.json'), $json, (New-Object System.Text.UTF8Encoding($false)))
 
 Write-Host "Listo: dist\$nombre y dist\version.json (versionCode $versionCode)."
-Write-Host "Sube ambos archivos a $UrlBase/ — la app leerá $UrlBase/version.json"
+Write-Host "Copia ambos archivos a la carpeta de actualizaciones del servidor; se servirán en $UrlBase/"

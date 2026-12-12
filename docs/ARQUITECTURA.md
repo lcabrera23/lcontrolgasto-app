@@ -151,14 +151,15 @@ Gate de bloqueo (PIN/biometría) antes del NavHost cuando está activo. Detalles
 - **PIN** (4–6 dígitos, hash PBKDF2 + salt en DataStore) + **biometría** opcional (BiometricPrompt, BIOMETRIC_STRONG|DEVICE_CREDENTIAL); bloqueo al volver de segundo plano tras N minutos.
 
 ## 11. Actualizaciones por version.json (servidor propio)
-- URL base en `gradle.properties`/`local.properties` → `BuildConfig.UPDATE_MANIFEST_URL` (solo HTTPS).
+- Servidor: la API propia `LControlAI.Api` (`https://apicontrol.alltotalit.com`), endpoints `GET /v1/actualizacion/version.json` y `GET /v1/actualizacion/<archivo>.apk`, que sirven una carpeta del servidor.
+- URL en `gradle.properties`/`local.properties` → `BuildConfig.UPDATE_MANIFEST_URL` (solo HTTPS).
 - **Formato** (`update/version.json` de ejemplo en el repo):
 ```json
 {
   "versionCode": 3,
   "versionName": "1.2.0",
   "minSupportedVersionCode": 1,
-  "apkUrl": "https://<tu-servidor>/lcontrol/LControl-1.2.0.apk",
+  "apkUrl": "https://apicontrol.alltotalit.com/v1/actualizacion/LControlGasto-1.2.0.apk",
   "apkSha256": "…",
   "apkSizeBytes": 12345678,
   "publishedAt": "2026-12-11",
@@ -170,7 +171,7 @@ Gate de bloqueo (PIN/biometría) antes del NavHost cuando está activo. Detalles
 - No envía ningún dato del usuario (GET sin parámetros, sin user-id).
 - Implementado en `data/update/` (`ClienteActualizacion`, `VerificadorApk`, `InstaladorApk`, `GestorActualizacion`) y la pantalla Más › Actualizaciones. Al volver del ajuste "instalar apps desconocidas" la instalación continúa sola. Sigue redirecciones (Android nunca baja de HTTPS a HTTP). Si el APK no pasa la verificación se borra y no se instala.
 - Solo en **debug**: la URL es `http://localhost:8765/version.json` (servidor local vía `adb reverse tcp:8765 tcp:8765`) y `src/debug/res/xml/network_security_config.xml` permite HTTP solo a localhost. Release exige HTTPS siempre.
-- `scripts/publicar-version.ps1`: tras `assembleRelease`, calcula SHA-256/tamaño, lee versionCode/Name y genera `version.json` listo para subir junto al APK.
+- `scripts/publicar-version.ps1`: tras `assembleRelease`, calcula SHA-256/tamaño, lee versionCode/Name y genera `version.json` (con `apkUrl` en la API) listo para copiar junto al APK a la carpeta de actualizaciones del servidor.
 - **Firma**: keystore de release único (fuera del repo, en `.gitignore`), configurado vía `keystore.properties`. Perderlo = no se puede actualizar; se documenta respaldarlo.
 
 ## 12. Notificaciones locales
