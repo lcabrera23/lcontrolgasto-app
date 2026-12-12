@@ -32,8 +32,12 @@ $versionCode = [int]$props['lcontrol.versionCode']
 $versionName = $props['lcontrol.versionName']
 
 if (-not $env:JAVA_HOME) { $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr' }
+# Gradle escribe avisos en stderr; con 'Stop' PowerShell 5.1 los trataría como error.
+$ErrorActionPreference = 'Continue'
 & .\gradlew.bat assembleRelease -q
-if ($LASTEXITCODE -ne 0) { throw 'Falló assembleRelease' }
+$codigo = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+if ($codigo -ne 0) { throw 'Falló assembleRelease' }
 
 $apk = 'app\build\outputs\apk\release\app-release.apk'
 if (-not (Test-Path $apk)) { throw "No se encontró $apk (¿la firma de release está configurada?)" }
