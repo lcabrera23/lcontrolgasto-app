@@ -199,7 +199,7 @@ fun FormGastoScreen(onTerminar: (String?) -> Unit, viewModel: FormGastoViewModel
             onAtras = { onTerminar(null) },
             acciones = {
                 if (!s.esNuevo) {
-                    IconButton(onClick = { confirmarEliminar = true }) { Icon(Icons.Rounded.Delete, contentDescription = "Eliminar gasto") }
+                    IconButton(onClick = { confirmarEliminar = true }) { Icon(Icons.Rounded.Delete, contentDescription = "Eliminar gasto", tint = MaterialTheme.colorScheme.error) }
                 }
             },
         )

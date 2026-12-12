@@ -167,7 +167,7 @@ fun FormIngresoScreen(onTerminar: (String?) -> Unit, viewModel: FormIngresoViewM
             if (s.esNuevo) "Nuevo ingreso" else "Editar ingreso",
             onAtras = { onTerminar(null) },
             acciones = {
-                if (!s.esNuevo) IconButton(onClick = { confirmarEliminar = true }) { Icon(Icons.Rounded.Delete, contentDescription = "Eliminar ingreso") }
+                if (!s.esNuevo) IconButton(onClick = { confirmarEliminar = true }) { Icon(Icons.Rounded.Delete, contentDescription = "Eliminar ingreso", tint = MaterialTheme.colorScheme.error) }
             },
         )
         if (s.cargando) return@Column

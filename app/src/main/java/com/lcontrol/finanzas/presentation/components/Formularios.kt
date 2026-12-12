@@ -31,6 +31,8 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import com.lcontrol.finanzas.presentation.theme.Paleta
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -318,15 +320,15 @@ fun CampoNumero(valor: String, onCambio: (String) -> Unit, etiqueta: String, mod
     )
 }
 
-/** Botón flotante de alta (verde de marca). */
+/** Botón flotante de alta: verde de marca (tono oscuro) con icono y texto en blanco para que se lean bien. */
 @Composable
 fun BotonAgregar(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     ExtendedFloatingActionButton(
         onClick = onClick,
         icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-        text = { Text(texto) },
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
+        text = { Text(texto, fontWeight = FontWeight.SemiBold) },
+        containerColor = Paleta.VerdeFinancieroOscuro,
+        contentColor = Paleta.Blanco,
         shape = MaterialTheme.shapes.large,
         modifier = modifier,
     )
