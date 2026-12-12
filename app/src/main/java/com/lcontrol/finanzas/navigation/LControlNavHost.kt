@@ -36,6 +36,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.lcontrol.finanzas.features.ajustes.AparienciaScreen
+import com.lcontrol.finanzas.features.asistente.AjustesAsistenteScreen
+import com.lcontrol.finanzas.features.asistente.AsistenteScreen
 import com.lcontrol.finanzas.features.ajustes.MasScreen
 import com.lcontrol.finanzas.features.ajustes.NotificacionesScreen
 import com.lcontrol.finanzas.features.ajustes.RespaldoScreen
@@ -86,6 +88,7 @@ fun LControlRaiz(actualizacion: GestorActualizacion) {
                 DashboardScreen(
                     onVerMovimientos = { navegarPestana(nav, RutaMovimientos) },
                     onAbrirGasto = { nav.navigate(RutaCompromiso(it)) },
+                    onAbrirAsistente = { nav.navigate(RutaAsistente) { launchSingleTop = true } },
                 )
             }
             composable<RutaMovimientos> {
@@ -115,6 +118,7 @@ fun LControlRaiz(actualizacion: GestorActualizacion) {
                         onAbrirBeneficiarios = { nav.navigate(RutaBeneficiarios) },
                         onAbrirIngresosRecurrentes = { nav.navigate(RutaIngresosRecurrentes) },
                         onAbrirGastosFijos = { nav.navigate(RutaGastosRecurrentes) },
+                        onAbrirAsistente = { nav.navigate(RutaAsistente) { launchSingleTop = true } },
                     )
                 }
                 composable<RutaApariencia> { AparienciaScreen(onAtras = { nav.popBackStack() }) }
@@ -155,6 +159,14 @@ fun LControlRaiz(actualizacion: GestorActualizacion) {
                 )
             }
             composable<RutaFormGastoRecurrente> { FormGastoRecurrenteScreen(onTerminar = ::terminar) }
+            composable<RutaAsistente> {
+                AsistenteScreen(
+                    onAtras = { nav.popBackStack() },
+                    onAbrirAjustes = { nav.navigate(RutaAjustesAsistente) { launchSingleTop = true } },
+                    onVerMovimientos = { navegarPestana(nav, RutaMovimientos) },
+                )
+            }
+            composable<RutaAjustesAsistente> { AjustesAsistenteScreen(onAtras = { nav.popBackStack() }) }
         }
     }
 }

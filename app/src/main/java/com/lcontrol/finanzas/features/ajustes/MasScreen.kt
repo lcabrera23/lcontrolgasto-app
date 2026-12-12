@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -62,8 +63,12 @@ fun MasScreen(
     onAbrirBeneficiarios: () -> Unit,
     onAbrirIngresosRecurrentes: () -> Unit,
     onAbrirGastosFijos: () -> Unit,
+    onAbrirAsistente: () -> Unit,
 ) {
     val grupos = listOf(
+        "Asistente" to listOf(
+            Opcion("LControl AI", "Análisis y recomendaciones con tus datos", Icons.Rounded.AutoAwesome, { LControlTheme.colores.ingreso }, onAbrirAsistente),
+        ),
         "Administración" to listOf(
             Opcion("Gastos fijos", "Compromisos que se repiten", Icons.Rounded.EventRepeat, { LControlTheme.colores.gasto }, onAbrirGastosFijos),
             Opcion("Ingresos recurrentes", "Sueldo y entradas fijas", Icons.Rounded.EventRepeat, { LControlTheme.colores.ingreso }, onAbrirIngresosRecurrentes),
@@ -77,7 +82,7 @@ fun MasScreen(
             Opcion("Notificaciones", "Recordatorios de vencimientos", Icons.Rounded.Notifications, { LControlTheme.colores.pendiente }, onAbrirNotificaciones),
             Opcion("Respaldo", "Respaldo cifrado y exportar a CSV", Icons.Rounded.Backup, { LControlTheme.colores.informacion }, onAbrirRespaldo),
             Opcion("Actualizaciones", "Versión ${BuildConfig.VERSION_NAME}", Icons.Rounded.SystemUpdate, { LControlTheme.colores.gasto }, onAbrirActualizaciones),
-            Opcion("Acerca de", "100 % offline · tus datos solo en este teléfono", Icons.Rounded.Info, { LControlTheme.colores.informacion }, null),
+            Opcion("Acerca de", "Tus datos solo en este teléfono · LControl AI opcional", Icons.Rounded.Info, { LControlTheme.colores.informacion }, null),
         ),
     )
     Column(Modifier.fillMaxSize()) {

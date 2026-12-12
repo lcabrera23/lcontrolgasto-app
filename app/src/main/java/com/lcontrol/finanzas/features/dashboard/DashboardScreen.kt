@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,6 +17,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -49,6 +53,7 @@ import com.lcontrol.finanzas.presentation.components.BarraProgreso
 import com.lcontrol.finanzas.presentation.components.EncabezadoSeccion
 import com.lcontrol.finanzas.presentation.components.AvisoPagoRapido
 import com.lcontrol.finanzas.presentation.components.FilaCompromiso
+import com.lcontrol.finanzas.presentation.components.IconoCircular
 import com.lcontrol.finanzas.presentation.components.LogoLControl
 import com.lcontrol.finanzas.presentation.components.SelectorMes
 import com.lcontrol.finanzas.presentation.components.TarjetaBalance
@@ -65,6 +70,7 @@ private const val MAX_COMPROMISOS_INICIO = 6
 fun DashboardScreen(
     onVerMovimientos: () -> Unit,
     onAbrirGasto: (Long) -> Unit,
+    onAbrirAsistente: () -> Unit,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
@@ -114,6 +120,7 @@ fun DashboardScreen(
             }
             item { CuadriculaIndicadores(resumen) }
             item { DetalleDelMes(resumen) }
+            item { AccesoAsistente(onAbrirAsistente) }
         }
 
         if (estado.cargando) return@LazyColumn
@@ -204,6 +211,26 @@ private fun ListaCompromisos(lista: List<CompromisoDetalle>, onAbrir: (Long) -> 
         lista.forEachIndexed { i, c ->
             FilaCompromiso(c, onClick = { onAbrir(c.id) }, onAlternarPagado = { onPagar(c) })
             if (i < lista.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+    }
+}
+
+/** Acceso a LControl AI: solo navega, el análisis se calcula al abrir el asistente. */
+@Composable
+private fun AccesoAsistente(onAbrir: () -> Unit) {
+    TarjetaLControl(Modifier.fillMaxWidth(), onClick = onAbrir) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconoCircular(Icons.Rounded.AutoAwesome, LControlTheme.colores.ingreso)
+            Spacer(Modifier.width(Espaciado.m))
+            Column(Modifier.weight(1f)) {
+                Text("LControl AI", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Analiza tus finanzas y recibe recomendaciones",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

@@ -38,6 +38,10 @@ import kotlinx.serialization.Serializable
 @Serializable data object RutaGastosRecurrentes
 @Serializable data class RutaFormGastoRecurrente(val id: Long = 0)
 
+// LControl AI: chat a pantalla completa y sus ajustes.
+@Serializable data object RutaAsistente
+@Serializable data object RutaAjustesAsistente
+
 /** Destinos de la barra de navegación inferior. */
 enum class DestinoPrincipal(val ruta: Any, val etiqueta: String, val icono: ImageVector) {
     INICIO(RutaInicio, "Inicio", Icons.Rounded.Home),
