@@ -22,6 +22,12 @@ require(updateManifestUrl.startsWith("https://")) { "lcontrol.updateManifestUrl 
 // Solo en debug: servidor local para probar el actualizador (adb reverse tcp:8765 tcp:8765).
 val updateManifestUrlDebug = providers.gradleProperty("lcontrol.updateManifestUrlDebug").getOrElse("http://localhost:8765/version.json")
 
+// LControl AI: URL base del servicio propio (proxy que guarda la clave de Anthropic). Vacía = solo análisis local.
+val aiBaseUrl = localProps.getProperty("lcontrol.aiBaseUrl") ?: providers.gradleProperty("lcontrol.aiBaseUrl").getOrElse("")
+require(aiBaseUrl.isEmpty() || aiBaseUrl.startsWith("https://")) { "lcontrol.aiBaseUrl debe usar HTTPS" }
+// Solo en debug: servidor local (adb reverse tcp:5080 tcp:5080).
+val aiBaseUrlDebug = localProps.getProperty("lcontrol.aiBaseUrlDebug") ?: providers.gradleProperty("lcontrol.aiBaseUrlDebug").getOrElse("http://localhost:5080")
+
 // Firma de release: keystore.properties (no versionado) con storeFile, storePassword, keyAlias, keyPassword
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
@@ -39,6 +45,7 @@ android {
         versionCode = prop("lcontrol.versionCode").toInt()
         versionName = prop("lcontrol.versionName")
         buildConfigField("String", "UPDATE_MANIFEST_URL", "\"$updateManifestUrl\"")
+        buildConfigField("String", "LCONTROL_AI_URL", "\"${aiBaseUrl.trimEnd('/')}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -58,6 +65,7 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             buildConfigField("String", "UPDATE_MANIFEST_URL", "\"$updateManifestUrlDebug\"")
+            buildConfigField("String", "LCONTROL_AI_URL", "\"${aiBaseUrlDebug.trimEnd('/')}\"")
         }
         release {
             isMinifyEnabled = true
