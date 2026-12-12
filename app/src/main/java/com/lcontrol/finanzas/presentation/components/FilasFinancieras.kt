@@ -1,6 +1,7 @@
 package com.lcontrol.finanzas.presentation.components
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material3.Icon
@@ -19,14 +20,15 @@ import com.lcontrol.finanzas.presentation.theme.LControlTheme
 
 /**
  * Fila de un compromiso (gasto) con su estado calculado. La usan Inicio y Movimientos.
- * Mientras no esté pagado se muestra lo que falta; con [onPagar] aparece el botón de pago rápido.
+ * Mientras no esté pagado se muestra lo que falta. Con [onAlternarPagado] aparece el check:
+ * vacío = pendiente (al tocarlo se paga todo), relleno = pagado (al tocarlo vuelve a pendiente).
  */
 @Composable
 fun FilaCompromiso(
     c: CompromisoDetalle,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    onPagar: (() -> Unit)? = null,
+    onAlternarPagado: (() -> Unit)? = null,
 ) {
     val colores = LControlTheme.colores
     val esPrestamo = c.origen == OrigenCompromiso.CUOTA_PRESTAMO || c.origen == OrigenCompromiso.ABONO_PRESTAMO
@@ -39,7 +41,8 @@ fun FilaCompromiso(
             else -> add("Vence ${c.fechaVencimiento.formatoCorto()}")
         }
     }
-    val pagable = onPagar != null && !c.anulado && c.saldo.esPositivo
+    val pagado = c.estado == EstadoCompromiso.PAGADO
+    val conCheck = onAlternarPagado != null && !c.anulado && (pagado || c.saldo.esPositivo)
     FilaMovimiento(
         icono = if (esPrestamo) Icons.Rounded.Handshake else IconosCategoria.de(c.categoriaIcono),
         color = if (esPrestamo) colores.prestamo else colores.gasto,
@@ -49,12 +52,12 @@ fun FilaCompromiso(
         estado = c.estado,
         modifier = modifier,
         onClick = onClick,
-        accion = if (pagable) {
+        accion = if (conCheck) {
             {
-                IconButton(onClick = onPagar!!) {
+                IconButton(onClick = onAlternarPagado!!) {
                     Icon(
-                        Icons.Rounded.CheckCircleOutline,
-                        contentDescription = "Marcar ${c.descripcion} como pagado (${c.saldo.formatear()})",
+                        if (pagado) Icons.Rounded.CheckCircle else Icons.Rounded.CheckCircleOutline,
+                        contentDescription = if (pagado) "Desmarcar ${c.descripcion}: vuelve a pendiente" else "Marcar ${c.descripcion} como pagado (${c.saldo.formatear()})",
                         tint = colores.pagado.contenido,
                     )
                 }

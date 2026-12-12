@@ -138,6 +138,15 @@ class DetalleCompromisoViewModel @Inject constructor(
         }
     }
 
+    /** Desmarca el pagado: quita el último pago y vuelve a pendiente. */
+    fun marcarPendiente() {
+        viewModelScope.launch {
+            runCatching { repositorio.quitarUltimoPago(id) }
+                .onSuccess { mensaje.value = "Vuelve a pendiente" }
+                .onFailure { mensaje.value = it.message }
+        }
+    }
+
     fun cambiarHoja(t: (HojaPagoUi) -> HojaPagoUi) = hoja.update { it?.let(t)?.copy(error = null) }
 
     fun cerrarHoja() {
@@ -251,6 +260,10 @@ fun DetalleCompromisoScreen(
                 ) {
                     BotonPrincipal("Marcar como pagado (${c.saldo.formatear()})", viewModel::pagarTodo)
                     BotonSecundario("Registrar abono parcial", viewModel::nuevoPago)
+                }
+            } else if (!c.anulado && s.pagos.isNotEmpty()) {
+                Box(Modifier.padding(Espaciado.pantalla).navigationBarsPadding()) {
+                    BotonSecundario("Desmarcar pagado (vuelve a pendiente)", viewModel::marcarPendiente)
                 }
             }
         }

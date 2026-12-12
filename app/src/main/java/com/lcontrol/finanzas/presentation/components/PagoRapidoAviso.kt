@@ -17,7 +17,8 @@ fun AvisoPagoRapido(
 ) {
     LaunchedEffect(pago) {
         val p = pago ?: return@LaunchedEffect
-        val r = snackbar.avisar("${p.descripcion}: pagado ${p.monto.formatear()}", "Deshacer")
+        val texto = if (p.desmarcado) "${p.descripcion}: vuelve a pendiente" else "${p.descripcion}: pagado ${p.monto.formatear()}"
+        val r = snackbar.avisar(texto, "Deshacer")
         if (r == SnackbarResult.ActionPerformed) onDeshacer(p)
         onVisto()
     }

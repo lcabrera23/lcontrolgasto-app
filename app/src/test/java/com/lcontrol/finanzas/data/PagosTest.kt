@@ -161,4 +161,28 @@ class PagosTest {
         }
         assertEquals(1, pagos.observarPagos(id).first().size)
     }
+
+    @Test fun `el check se puede marcar y desmarcar`() = runBlocking<Unit> {
+        val id = nuevoGasto(3_000_00)
+        pagos.pagarSaldo(id)
+        assertEquals(EstadoCompromiso.PAGADO, detalle(id).estado)
+
+        val quitado = pagos.quitarUltimoPago(id)
+        assertTrue(quitado.desmarcado)
+        assertEquals(EstadoCompromiso.PENDIENTE, detalle(id).estado)
+        assertEquals(Dinero(3_000_00), detalle(id).saldo)
+
+        pagos.deshacerPagoRapido(quitado)
+        assertEquals(EstadoCompromiso.PAGADO, detalle(id).estado)
+        assertEquals(1, pagos.observarPagos(id).first().size)
+    }
+
+    @Test fun `desmarcar con abonos previos deja pendiente lo del ultimo pago`() = runBlocking<Unit> {
+        val id = nuevoGasto(10_000_00)
+        pagos.guardar(pago(id, 4_000_00))
+        pagos.pagarSaldo(id)
+        pagos.quitarUltimoPago(id)
+        assertEquals(EstadoCompromiso.PARCIAL, detalle(id).estado)
+        assertEquals(Dinero(6_000_00), detalle(id).saldo)
+    }
 }

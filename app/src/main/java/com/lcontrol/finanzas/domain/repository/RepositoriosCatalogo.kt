@@ -101,7 +101,10 @@ interface PagoRepositorio {
     /** Pago rápido: abona hoy todo el saldo pendiente. Devuelve el pago creado y el monto abonado. */
     suspend fun pagarSaldo(compromisoId: Long): PagoRapido
 
-    /** Deshace un pago rápido recién hecho (botón "Deshacer" del aviso). */
+    /** Desmarcar el check de pagado: quita el último pago y el gasto vuelve a pendiente. */
+    suspend fun quitarUltimoPago(compromisoId: Long): PagoRapido
+
+    /** Deshace un pago rápido o un desmarcado recién hecho (botón "Deshacer" del aviso). */
     suspend fun deshacerPagoRapido(pago: PagoRapido)
 }
 

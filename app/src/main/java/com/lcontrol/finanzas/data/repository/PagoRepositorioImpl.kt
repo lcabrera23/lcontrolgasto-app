@@ -89,8 +89,23 @@ class PagoRepositorioImpl @Inject constructor(
         PagoRapido(id, c.id, c.descripcion, saldo)
     }
 
+    override suspend fun quitarUltimoPago(compromisoId: Long): PagoRapido = db.withTransaction {
+        val c = compromisoDao.obtener(compromisoId) ?: throw ErrorNegocio("El gasto ya no existe")
+        if (c.anulado) throw ErrorNegocio("Este gasto está anulado: no admite cambios en sus pagos")
+        val ultimo = pagoDao.ultimo(c.id) ?: throw ErrorNegocio("Este gasto no tiene pagos")
+        pagoDao.eliminar(ultimo.id, c.id)
+        PagoRapido(
+            ultimo.id, c.id, c.descripcion, Dinero(ultimo.montoCentavos),
+            desmarcado = true, fecha = ultimo.fecha, metodo = ultimo.metodo, observaciones = ultimo.observaciones,
+        )
+    }
+
     override suspend fun deshacerPagoRapido(pago: PagoRapido) {
-        pagoDao.eliminar(pago.pagoId, pago.compromisoId)
+        if (pago.desmarcado) {
+            guardar(BorradorPago(0, pago.compromisoId, pago.monto, pago.fecha ?: reloj.hoy(), pago.metodo, pago.observaciones))
+        } else {
+            pagoDao.eliminar(pago.pagoId, pago.compromisoId)
+        }
     }
 
     private companion object {

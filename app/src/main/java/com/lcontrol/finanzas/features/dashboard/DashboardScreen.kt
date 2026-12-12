@@ -74,7 +74,7 @@ fun DashboardScreen(
     LaunchedEffect(mensaje) { mensaje?.let { snackbar.avisar(it); viewModel.mensaje.value = null } }
     val pagoRapido by viewModel.pagoRapido.collectAsStateWithLifecycle()
     AvisoPagoRapido(pagoRapido, snackbar, viewModel::deshacerPago) { viewModel.pagoRapido.value = null }
-    val pagar: (Long) -> Unit = viewModel::pagar
+    val pagar: (CompromisoDetalle) -> Unit = viewModel::alternarPagado
 
     Box(Modifier.fillMaxSize()) {
     LazyColumn(
@@ -198,10 +198,10 @@ private fun LineaImporte(etiqueta: String, monto: Dinero, color: Color = Materia
 
 
 @Composable
-private fun ListaCompromisos(lista: List<CompromisoDetalle>, onAbrir: (Long) -> Unit, onPagar: (Long) -> Unit) {
+private fun ListaCompromisos(lista: List<CompromisoDetalle>, onAbrir: (Long) -> Unit, onPagar: (CompromisoDetalle) -> Unit) {
     TarjetaLControl(Modifier.fillMaxWidth(), relleno = Espaciado.s) {
         lista.forEachIndexed { i, c ->
-            FilaCompromiso(c, onClick = { onAbrir(c.id) }, onPagar = { onPagar(c.id) })
+            FilaCompromiso(c, onClick = { onAbrir(c.id) }, onAlternarPagado = { onPagar(c) })
             if (i < lista.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }

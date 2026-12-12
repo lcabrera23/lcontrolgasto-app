@@ -2,6 +2,7 @@ package com.lcontrol.finanzas.features.prestamos
 
 import androidx.compose.foundation.layout.Arrangement
 import com.lcontrol.finanzas.presentation.components.avisar
+import com.lcontrol.finanzas.domain.model.EstadoCompromiso
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -109,10 +110,12 @@ class DetallePrestamoViewModel @Inject constructor(
     val mensaje = MutableStateFlow<String?>(null)
     val pagoRapido = MutableStateFlow<PagoRapido?>(null)
 
-    /** ✓ en una cuota: la paga completa con fecha de hoy. */
-    fun pagar(compromisoId: Long) {
+    /** Check de pagado: si está pendiente lo paga todo con fecha de hoy; si está pagado quita el último pago. */
+    fun alternarPagado(c: CompromisoDetalle) {
         viewModelScope.launch {
-            runCatching { pagoRepositorio.pagarSaldo(compromisoId) }
+            runCatching {
+                if (c.estado == EstadoCompromiso.PAGADO) pagoRepositorio.quitarUltimoPago(c.id) else pagoRepositorio.pagarSaldo(c.id)
+            }
                 .onSuccess { pagoRapido.value = it }
                 .onFailure { mensaje.value = it.message }
         }
@@ -203,7 +206,7 @@ fun DetallePrestamoScreen(
                             )
                         }
                         s.cuotas.forEachIndexed { i, c ->
-                            FilaCompromiso(c, onClick = { onAbrirCompromiso(c.id) }, onPagar = { viewModel.pagar(c.id) })
+                            FilaCompromiso(c, onClick = { onAbrirCompromiso(c.id) }, onAlternarPagado = { viewModel.alternarPagado(c) })
                             if (i < s.cuotas.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         }
                     }

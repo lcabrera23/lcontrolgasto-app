@@ -166,8 +166,20 @@ data class Pago(
     val observaciones: String?,
 )
 
-/** Resultado de un pago rápido: permite deshacerlo desde el aviso. */
-data class PagoRapido(val pagoId: Long, val compromisoId: Long, val descripcion: String, val monto: Dinero)
+/**
+ * Resultado del check de pagado: un pago rápido hecho, o (con [desmarcado]) el último pago quitado para
+ * volver a pendiente. Guarda lo necesario para deshacerlo desde el aviso.
+ */
+data class PagoRapido(
+    val pagoId: Long,
+    val compromisoId: Long,
+    val descripcion: String,
+    val monto: Dinero,
+    val desmarcado: Boolean = false,
+    val fecha: LocalDate? = null,
+    val metodo: MetodoPago? = null,
+    val observaciones: String? = null,
+)
 
 data class BorradorPago(
     val id: Long = 0,

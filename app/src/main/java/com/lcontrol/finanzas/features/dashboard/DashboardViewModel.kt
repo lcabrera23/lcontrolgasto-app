@@ -3,6 +3,7 @@ package com.lcontrol.finanzas.features.dashboard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lcontrol.finanzas.core.fecha.Reloj
+import com.lcontrol.finanzas.domain.model.EstadoCompromiso
 import com.lcontrol.finanzas.domain.calculo.ResumenFinanciero
 import com.lcontrol.finanzas.domain.model.CompromisoDetalle
 import com.lcontrol.finanzas.domain.model.ModoTema
@@ -49,10 +50,12 @@ class DashboardViewModel @Inject constructor(
     val pagoRapido = MutableStateFlow<PagoRapido?>(null)
     val mensaje = MutableStateFlow<String?>(null)
 
-    /** Pago rápido: abona todo lo que falta con fecha de hoy, sin abrir el gasto. */
-    fun pagar(compromisoId: Long) {
+    /** Check de pagado: si está pendiente lo paga todo con fecha de hoy; si está pagado quita el último pago. */
+    fun alternarPagado(c: CompromisoDetalle) {
         viewModelScope.launch {
-            runCatching { pagoRepositorio.pagarSaldo(compromisoId) }
+            runCatching {
+                if (c.estado == EstadoCompromiso.PAGADO) pagoRepositorio.quitarUltimoPago(c.id) else pagoRepositorio.pagarSaldo(c.id)
+            }
                 .onSuccess { pagoRapido.value = it }
                 .onFailure { mensaje.value = it.message }
         }

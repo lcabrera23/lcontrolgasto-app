@@ -107,10 +107,12 @@ class MovimientosViewModel @Inject constructor(
     val mensaje = MutableStateFlow<String?>(null)
     val pagoRapido = MutableStateFlow<PagoRapido?>(null)
 
-    /** Pago rápido: abona todo lo que falta con fecha de hoy, sin abrir el gasto. */
-    fun pagar(compromisoId: Long) {
+    /** Check de pagado: si está pendiente lo paga todo con fecha de hoy; si está pagado quita el último pago. */
+    fun alternarPagado(c: CompromisoDetalle) {
         viewModelScope.launch {
-            runCatching { pagoRepositorio.pagarSaldo(compromisoId) }
+            runCatching {
+                if (c.estado == EstadoCompromiso.PAGADO) pagoRepositorio.quitarUltimoPago(c.id) else pagoRepositorio.pagarSaldo(c.id)
+            }
                 .onSuccess { pagoRapido.value = it }
                 .onFailure { mensaje.value = it.message }
         }
@@ -222,7 +224,7 @@ private fun ListaGastos(viewModel: MovimientosViewModel, onAbrir: (Long) -> Unit
             item {
                 TarjetaLControl(Modifier.fillMaxWidth(), relleno = Espaciado.s) {
                     visibles.forEachIndexed { i, g ->
-                        FilaCompromiso(g, onClick = { onAbrir(g.id) }, onPagar = { viewModel.pagar(g.id) })
+                        FilaCompromiso(g, onClick = { onAbrir(g.id) }, onAlternarPagado = { viewModel.alternarPagado(g) })
                         if (i < visibles.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
