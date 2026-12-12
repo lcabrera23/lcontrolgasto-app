@@ -10,6 +10,7 @@ import com.lcontrol.finanzas.domain.model.EstadoPlantilla
 import com.lcontrol.finanzas.domain.model.BorradorGastoRecurrente
 import com.lcontrol.finanzas.domain.model.GastoRecurrente
 import com.lcontrol.finanzas.domain.model.BorradorPago
+import com.lcontrol.finanzas.domain.model.PagoRapido
 import com.lcontrol.finanzas.domain.model.Pago
 import com.lcontrol.finanzas.domain.model.BorradorAbono
 import com.lcontrol.finanzas.domain.model.BorradorPrestamo
@@ -93,6 +94,12 @@ interface PagoRepositorio {
      * salvo que sea un gasto variable y [BorradorPago.ajustarMonto] esté activo. Los pagos no se borran.
      */
     suspend fun guardar(borrador: BorradorPago): Long
+
+    /** Pago rápido: abona hoy todo el saldo pendiente. Devuelve el pago creado y el monto abonado. */
+    suspend fun pagarSaldo(compromisoId: Long): PagoRapido
+
+    /** Deshace un pago rápido recién hecho (botón "Deshacer" del aviso). */
+    suspend fun deshacerPagoRapido(pago: PagoRapido)
 }
 
 interface PrestamoRepositorio {

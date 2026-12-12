@@ -83,11 +83,12 @@ fun LogoLControl(modifier: Modifier = Modifier, conLema: Boolean = false) {
 /** Etiqueta de estado de un compromiso con su color semántico. */
 @Composable
 fun ChipEstado(estado: EstadoCompromiso, modifier: Modifier = Modifier) {
-    val texto = when (estado) {
-        EstadoCompromiso.PARCIAL -> "Parcial"
-        else -> estado.etiqueta
+    // Con abonos sigue pendiente: se muestra como tal (lo que falta va en el monto de la fila).
+    val (texto, color) = when (estado) {
+        EstadoCompromiso.PARCIAL -> "Pendiente" to LControlTheme.colores.pendiente
+        else -> estado.etiqueta to LControlTheme.colores.de(estado)
     }
-    EtiquetaColor(texto, LControlTheme.colores.de(estado), modifier)
+    EtiquetaColor(texto, color, modifier)
 }
 
 @Composable
@@ -158,6 +159,7 @@ fun FilaMovimiento(
     colorMonto: Color = MaterialTheme.colorScheme.onSurface,
     onClick: (() -> Unit)? = null,
     etiqueta: (@Composable () -> Unit)? = null,
+    accion: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -187,6 +189,7 @@ fun FilaMovimiento(
                 etiqueta()
             }
         }
+        if (accion != null) accion()
     }
 }
 

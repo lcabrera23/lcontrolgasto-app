@@ -22,7 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.lcontrol.finanzas.core.dinero.FormatoMoneda
-import com.lcontrol.finanzas.core.fecha.Reloj
+import com.lcontrol.finanzas.core.fecha.UltimaFecha
 import com.lcontrol.finanzas.domain.model.BorradorIngreso
 import com.lcontrol.finanzas.domain.model.Categoria
 import com.lcontrol.finanzas.domain.model.EstadoIngreso
@@ -80,11 +80,11 @@ class FormIngresoViewModel @Inject constructor(
     estadoGuardado: SavedStateHandle,
     private val ingresos: IngresoRepositorio,
     private val categoriasRepo: CategoriaRepositorio,
-    reloj: Reloj,
+    private val ultimaFecha: UltimaFecha,
 ) : ViewModel() {
 
     private val ruta = estadoGuardado.toRoute<RutaFormIngreso>()
-    val ui = MutableStateFlow(FormIngresoUi(id = ruta.id, fecha = reloj.hoy()))
+    val ui = MutableStateFlow(FormIngresoUi(id = ruta.id, fecha = ultimaFecha.propuesta()))
     val categorias: StateFlow<List<Categoria>> = categoriasRepo.observar(TipoCategoria.INGRESO, incluirInactivas = true)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val altaCategoria = MutableStateFlow(false)
@@ -129,7 +129,10 @@ class FormIngresoViewModel @Inject constructor(
                         fechaRecepcion = s.fecha, tipo = s.tipo, estado = s.estado, observaciones = s.observaciones,
                     ),
                 )
-            }.onSuccess { ui.update { it.copy(guardando = false, terminado = if (s.esNuevo) "Ingreso registrado" else "Ingreso actualizado") } }
+            }.onSuccess {
+                if (s.esNuevo) ultimaFecha.recordar(s.fecha)
+                ui.update { it.copy(guardando = false, terminado = if (s.esNuevo) "Ingreso registrado" else "Ingreso actualizado") }
+            }
                 .onFailure { e -> ui.update { it.copy(guardando = false, error = e.message) } }
         }
     }

@@ -14,6 +14,7 @@ import com.lcontrol.finanzas.domain.model.CompromisoDetalle
 import com.lcontrol.finanzas.domain.model.ErrorExcedeSaldo
 import com.lcontrol.finanzas.domain.model.ErrorNegocio
 import com.lcontrol.finanzas.domain.model.Pago
+import com.lcontrol.finanzas.domain.model.PagoRapido
 import com.lcontrol.finanzas.domain.model.TipoGasto
 import com.lcontrol.finanzas.domain.repository.PagoRepositorio
 import kotlinx.coroutines.flow.Flow
@@ -78,6 +79,22 @@ class PagoRepositorioImpl @Inject constructor(
             )
             previo.id
         }
+    }
+
+    override suspend fun pagarSaldo(compromisoId: Long): PagoRapido = db.withTransaction {
+        val c = compromisoDao.obtener(compromisoId) ?: throw ErrorNegocio("El gasto ya no existe")
+        val saldo = Dinero(maxOf(0, c.montoCentavos - pagoDao.totalPagado(c.id)))
+        if (!saldo.esPositivo) throw ErrorNegocio("Este gasto ya está pagado")
+        val id = guardar(BorradorPago(0, c.id, saldo, reloj.hoy(), null, OBSERVACION_PAGO_RAPIDO))
+        PagoRapido(id, c.id, c.descripcion, saldo)
+    }
+
+    override suspend fun deshacerPagoRapido(pago: PagoRapido) {
+        pagoDao.eliminar(pago.pagoId, pago.compromisoId)
+    }
+
+    private companion object {
+        const val OBSERVACION_PAGO_RAPIDO = "Pago rápido"
     }
 }
 

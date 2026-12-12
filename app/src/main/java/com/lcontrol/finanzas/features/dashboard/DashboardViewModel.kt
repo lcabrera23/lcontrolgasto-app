@@ -6,6 +6,8 @@ import com.lcontrol.finanzas.core.fecha.Reloj
 import com.lcontrol.finanzas.domain.calculo.ResumenFinanciero
 import com.lcontrol.finanzas.domain.model.CompromisoDetalle
 import com.lcontrol.finanzas.domain.model.ModoTema
+import com.lcontrol.finanzas.domain.model.PagoRapido
+import com.lcontrol.finanzas.domain.repository.PagoRepositorio
 import com.lcontrol.finanzas.domain.repository.PreferenciasRepositorio
 import com.lcontrol.finanzas.domain.repository.ResumenRepositorio
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -40,8 +42,25 @@ data class DashboardUiState(
 class DashboardViewModel @Inject constructor(
     private val resumenRepositorio: ResumenRepositorio,
     private val preferencias: PreferenciasRepositorio,
+    private val pagoRepositorio: PagoRepositorio,
     private val reloj: Reloj,
 ) : ViewModel() {
+
+    val pagoRapido = MutableStateFlow<PagoRapido?>(null)
+    val mensaje = MutableStateFlow<String?>(null)
+
+    /** Pago rápido: abona todo lo que falta con fecha de hoy, sin abrir el gasto. */
+    fun pagar(compromisoId: Long) {
+        viewModelScope.launch {
+            runCatching { pagoRepositorio.pagarSaldo(compromisoId) }
+                .onSuccess { pagoRapido.value = it }
+                .onFailure { mensaje.value = it.message }
+        }
+    }
+
+    fun deshacerPago(p: PagoRapido) {
+        viewModelScope.launch { runCatching { pagoRepositorio.deshacerPagoRapido(p) }.onSuccess { mensaje.value = "Pago deshecho" } }
+    }
 
     private val mes = MutableStateFlow(YearMonth.from(reloj.hoy()))
 

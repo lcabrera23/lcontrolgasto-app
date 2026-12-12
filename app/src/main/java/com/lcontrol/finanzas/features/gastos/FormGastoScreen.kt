@@ -24,6 +24,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.lcontrol.finanzas.core.dinero.FormatoMoneda
 import com.lcontrol.finanzas.core.fecha.Reloj
+import com.lcontrol.finanzas.core.fecha.UltimaFecha
 import com.lcontrol.finanzas.domain.model.Beneficiario
 import com.lcontrol.finanzas.domain.model.BorradorGasto
 import com.lcontrol.finanzas.domain.model.Categoria
@@ -92,10 +93,11 @@ class FormGastoViewModel @Inject constructor(
     private val categoriasRepo: CategoriaRepositorio,
     private val beneficiariosRepo: BeneficiarioRepositorio,
     reloj: Reloj,
+    private val ultimaFecha: UltimaFecha,
 ) : ViewModel() {
 
     private val ruta = estadoGuardado.toRoute<RutaFormGasto>()
-    val ui = MutableStateFlow(FormGastoUi(id = ruta.id, fechaRegistro = reloj.hoy(), fechaVencimiento = reloj.hoy()))
+    val ui = MutableStateFlow(FormGastoUi(id = ruta.id, fechaRegistro = reloj.hoy(), fechaVencimiento = ultimaFecha.propuesta()))
 
     val categorias: StateFlow<List<Categoria>> = categoriasRepo.observar(TipoCategoria.GASTO, incluirInactivas = true)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -149,7 +151,10 @@ class FormGastoViewModel @Inject constructor(
                         metodoPago = if (s.pagadoAhora) s.metodoPago else null,
                     ),
                 )
-            }.onSuccess { ui.update { it.copy(guardando = false, terminado = if (s.esNuevo) "Gasto registrado" else "Gasto actualizado") } }
+            }.onSuccess {
+                if (s.esNuevo) ultimaFecha.recordar(s.fechaVencimiento)
+                ui.update { it.copy(guardando = false, terminado = if (s.esNuevo) "Gasto registrado" else "Gasto actualizado") }
+            }
                 .onFailure { e -> ui.update { it.copy(guardando = false, error = e.message) } }
         }
     }

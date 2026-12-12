@@ -158,6 +158,10 @@ interface PagoDao {
     @Update
     suspend fun actualizar(pago: PagoEntity)
 
+    /** Solo para "Deshacer" un pago rápido recién hecho; el historial normal nunca borra pagos. */
+    @Query("DELETE FROM pago WHERE id = :id AND compromisoId = :compromisoId")
+    suspend fun eliminar(id: Long, compromisoId: Long): Int
+
     @Query("DELETE FROM pago WHERE id = :id")
     suspend fun eliminar(id: Long)
 }

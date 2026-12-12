@@ -1,7 +1,10 @@
 package com.lcontrol.finanzas.presentation.components
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.Handshake
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -14,37 +17,57 @@ import com.lcontrol.finanzas.domain.model.Ingreso
 import com.lcontrol.finanzas.domain.model.OrigenCompromiso
 import com.lcontrol.finanzas.presentation.theme.LControlTheme
 
-/** Fila de un compromiso (gasto) con su estado calculado. La usan Inicio y Movimientos. */
+/**
+ * Fila de un compromiso (gasto) con su estado calculado. La usan Inicio y Movimientos.
+ * Mientras no esté pagado se muestra lo que falta; con [onPagar] aparece el botón de pago rápido.
+ */
 @Composable
-fun FilaCompromiso(c: CompromisoDetalle, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+fun FilaCompromiso(
+    c: CompromisoDetalle,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    onPagar: (() -> Unit)? = null,
+) {
     val colores = LControlTheme.colores
     val esPrestamo = c.origen == OrigenCompromiso.CUOTA_PRESTAMO || c.origen == OrigenCompromiso.ABONO_PRESTAMO
     val partes = buildList {
         // Si la descripción ya es el beneficiario (valor por defecto) se muestra la categoría.
         (c.beneficiario?.takeIf { !it.equals(c.descripcion, true) } ?: c.categoria.takeIf { !it.equals(c.descripcion, true) })?.let { add(it) }
-        add(
-            when (c.estado) {
-                EstadoCompromiso.PAGADO -> "Pagado"
-                EstadoCompromiso.PARCIAL -> "Resta ${c.saldo.formatear()}"
-                else -> "Vence ${c.fechaVencimiento.formatoCorto()}"
-            },
-        )
+        when {
+            c.estado == EstadoCompromiso.PAGADO -> add("Pagado")
+            c.pagado.esPositivo -> add("Abonado ${c.pagado.formatear()} de ${c.monto.formatear()}")
+            else -> add("Vence ${c.fechaVencimiento.formatoCorto()}")
+        }
     }
+    val pagable = onPagar != null && !c.anulado && c.saldo.esPositivo
     FilaMovimiento(
         icono = if (esPrestamo) Icons.Rounded.Handshake else IconosCategoria.de(c.categoriaIcono),
         color = if (esPrestamo) colores.prestamo else colores.gasto,
         titulo = c.descripcion,
         subtitulo = partes.joinToString(" · "),
-        monto = c.monto,
+        monto = if (c.estado == EstadoCompromiso.PAGADO) c.monto else c.saldo,
         estado = c.estado,
         modifier = modifier,
         onClick = onClick,
+        accion = if (pagable) {
+            {
+                IconButton(onClick = onPagar!!) {
+                    Icon(
+                        Icons.Rounded.CheckCircleOutline,
+                        contentDescription = "Marcar ${c.descripcion} como pagado (${c.saldo.formatear()})",
+                        tint = colores.pagado.contenido,
+                    )
+                }
+            }
+        } else {
+            null
+        },
     )
 }
 
 /** Fila de un ingreso: los esperados y no recibidos se marcan y no cuentan en balances. */
 @Composable
-fun FilaIngreso(i: Ingreso, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+fun FilaIngreso(i: Ingreso, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, onConfirmar: (() -> Unit)? = null) {
     val colores = LControlTheme.colores
     FilaMovimiento(
         icono = IconosCategoria.de(i.categoriaIcono),
@@ -59,6 +82,17 @@ fun FilaIngreso(i: Ingreso, modifier: Modifier = Modifier, onClick: (() -> Unit)
             EstadoIngreso.RECIBIDO -> null
             EstadoIngreso.ESPERADO -> { { EtiquetaColor("Esperado", colores.pendiente) } }
             EstadoIngreso.OMITIDO -> { { EtiquetaColor("No recibido", colores.vencido) } }
+        },
+        accion = onConfirmar?.let { confirmar ->
+            {
+                IconButton(onClick = confirmar) {
+                    Icon(
+                        Icons.Rounded.CheckCircleOutline,
+                        contentDescription = "Confirmar ${i.descripcion} como recibido",
+                        tint = colores.ingreso.contenido,
+                    )
+                }
+            }
         },
     )
 }

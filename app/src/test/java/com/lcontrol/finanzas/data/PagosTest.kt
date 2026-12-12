@@ -136,4 +136,29 @@ class PagosTest {
         }
         assertEquals(1, pagos.observarPagos(id).first().size)
     }
+
+    @Test fun `pago rapido abona solo lo que falta y se puede deshacer`() = runBlocking<Unit> {
+        val id = nuevoGasto(10_000_00)
+        pagos.guardar(pago(id, 4_000_00))
+        val rapido = pagos.pagarSaldo(id)
+        assertEquals(Dinero(6_000_00), rapido.monto)
+        assertEquals(EstadoCompromiso.PAGADO, detalle(id).estado)
+        assertEquals(Dinero(10_000_00), detalle(id).pagado)
+
+        pagos.deshacerPagoRapido(rapido)
+        assertEquals(EstadoCompromiso.PARCIAL, detalle(id).estado)
+        assertEquals(Dinero(6_000_00), detalle(id).saldo)
+        assertEquals(1, pagos.observarPagos(id).first().size)
+    }
+
+    @Test fun `pago rapido rechaza un gasto ya pagado`() = runBlocking<Unit> {
+        val id = nuevoGasto(2_000_00)
+        pagos.pagarSaldo(id)
+        try {
+            pagos.pagarSaldo(id)
+            fail("No debe pagar dos veces")
+        } catch (_: ErrorNegocio) {
+        }
+        assertEquals(1, pagos.observarPagos(id).first().size)
+    }
 }

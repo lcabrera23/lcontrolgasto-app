@@ -70,7 +70,7 @@ enum class MetodoPago(val etiqueta: String) {
 /** Estado calculado de un compromiso: nunca se guarda ni lo cambia el usuario. */
 enum class EstadoCompromiso(val etiqueta: String) {
     PENDIENTE("Pendiente"),
-    PARCIAL("Parcialmente pagado"),
+    PARCIAL("Pendiente con abono"),
     PAGADO("Pagado"),
     VENCIDO("Vencido"),
 }

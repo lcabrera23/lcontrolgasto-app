@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,7 +28,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,6 +46,7 @@ import com.lcontrol.finanzas.domain.model.CompromisoDetalle
 import com.lcontrol.finanzas.domain.model.OrigenCompromiso
 import com.lcontrol.finanzas.presentation.components.BarraProgreso
 import com.lcontrol.finanzas.presentation.components.EncabezadoSeccion
+import com.lcontrol.finanzas.presentation.components.AvisoPagoRapido
 import com.lcontrol.finanzas.presentation.components.FilaCompromiso
 import com.lcontrol.finanzas.presentation.components.LogoLControl
 import com.lcontrol.finanzas.presentation.components.SelectorMes
@@ -62,7 +68,14 @@ fun DashboardScreen(
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val oscuro = LControlTheme.esOscuro
     val resumen = estado.resumen
+    val snackbar = remember { SnackbarHostState() }
+    val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
+    LaunchedEffect(mensaje) { mensaje?.let { snackbar.showSnackbar(it); viewModel.mensaje.value = null } }
+    val pagoRapido by viewModel.pagoRapido.collectAsStateWithLifecycle()
+    AvisoPagoRapido(pagoRapido, snackbar, viewModel::deshacerPago) { viewModel.pagoRapido.value = null }
+    val pagar: (Long) -> Unit = viewModel::pagar
 
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(Espaciado.pantalla),
@@ -105,11 +118,11 @@ fun DashboardScreen(
 
         if (estado.atrasados.isNotEmpty()) {
             item { EncabezadoSeccion("Atrasados de meses anteriores") }
-            item { ListaCompromisos(estado.atrasados, onAbrirGasto) }
+            item { ListaCompromisos(estado.atrasados, onAbrirGasto, pagar) }
         }
         if (estado.porVencer.isNotEmpty()) {
             item { EncabezadoSeccion("Vencen en los próximos $DIAS_POR_VENCER días") }
-            item { ListaCompromisos(estado.porVencer, onAbrirGasto) }
+            item { ListaCompromisos(estado.porVencer, onAbrirGasto, pagar) }
         }
 
         item {
@@ -127,8 +140,10 @@ fun DashboardScreen(
                 }
             }
         } else {
-            item { ListaCompromisos(estado.compromisos.take(MAX_COMPROMISOS_INICIO), onAbrirGasto) }
+            item { ListaCompromisos(estado.compromisos.take(MAX_COMPROMISOS_INICIO), onAbrirGasto, pagar) }
         }
+    }
+    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -154,7 +169,7 @@ private fun DetalleDelMes(r: ResumenFinanciero) {
         Spacer(Modifier.height(Espaciado.s))
         LineaImporte("Gastos fijos", r.gastosFijos)
         LineaImporte("Pagado", r.totalPagado, c.pagado.contenido)
-        LineaImporte("Parcialmente pagado (saldo)", r.totalParcial, c.parcial.contenido)
+        LineaImporte("Pendiente con abonos (falta)", r.totalParcial, c.parcial.contenido)
         LineaImporte("Compromisos pendientes", r.compromisosPendientes, c.pendiente.contenido)
         LineaImporte("Disponible acumulado", r.disponibleAcumulado)
         if (r.gastosMes.esPositivo) {
@@ -182,10 +197,10 @@ private fun LineaImporte(etiqueta: String, monto: Dinero, color: Color = Materia
 
 
 @Composable
-private fun ListaCompromisos(lista: List<CompromisoDetalle>, onAbrir: (Long) -> Unit) {
+private fun ListaCompromisos(lista: List<CompromisoDetalle>, onAbrir: (Long) -> Unit, onPagar: (Long) -> Unit) {
     TarjetaLControl(Modifier.fillMaxWidth(), relleno = Espaciado.s) {
         lista.forEachIndexed { i, c ->
-            FilaCompromiso(c, onClick = { onAbrir(c.id) })
+            FilaCompromiso(c, onClick = { onAbrir(c.id) }, onPagar = { onPagar(c.id) })
             if (i < lista.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }

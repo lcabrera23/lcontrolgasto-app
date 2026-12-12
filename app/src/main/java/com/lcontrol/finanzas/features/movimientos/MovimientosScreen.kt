@@ -48,12 +48,15 @@ import com.lcontrol.finanzas.domain.model.EstadoIngreso
 import com.lcontrol.finanzas.domain.model.Ingreso
 import com.lcontrol.finanzas.domain.repository.GastoRepositorio
 import com.lcontrol.finanzas.domain.repository.IngresoRepositorio
+import com.lcontrol.finanzas.domain.repository.PagoRepositorio
+import com.lcontrol.finanzas.domain.model.PagoRapido
 import com.lcontrol.finanzas.presentation.components.BarraSuperior
 import com.lcontrol.finanzas.presentation.components.BotonAgregar
 import com.lcontrol.finanzas.presentation.components.CampoFecha
 import com.lcontrol.finanzas.presentation.components.CampoMonto
 import com.lcontrol.finanzas.presentation.components.EstadoVacio
 import com.lcontrol.finanzas.presentation.components.FichaFiltro
+import com.lcontrol.finanzas.presentation.components.AvisoPagoRapido
 import com.lcontrol.finanzas.presentation.components.FilaCompromiso
 import com.lcontrol.finanzas.presentation.components.FilaIngreso
 import com.lcontrol.finanzas.presentation.components.HojaEdicion
@@ -87,6 +90,7 @@ data class ConfirmacionIngreso(val ingreso: Ingreso, val monto: String, val fech
 class MovimientosViewModel @Inject constructor(
     gastoRepositorio: GastoRepositorio,
     private val ingresoRepositorio: IngresoRepositorio,
+    private val pagoRepositorio: PagoRepositorio,
     private val reloj: Reloj,
     private val estadoGuardado: SavedStateHandle,
 ) : ViewModel() {
@@ -106,6 +110,20 @@ class MovimientosViewModel @Inject constructor(
 
     val confirmacion = MutableStateFlow<ConfirmacionIngreso?>(null)
     val mensaje = MutableStateFlow<String?>(null)
+    val pagoRapido = MutableStateFlow<PagoRapido?>(null)
+
+    /** Pago rápido: abona todo lo que falta con fecha de hoy, sin abrir el gasto. */
+    fun pagar(compromisoId: Long) {
+        viewModelScope.launch {
+            runCatching { pagoRepositorio.pagarSaldo(compromisoId) }
+                .onSuccess { pagoRapido.value = it }
+                .onFailure { mensaje.value = it.message }
+        }
+    }
+
+    fun deshacerPago(p: PagoRapido) {
+        viewModelScope.launch { runCatching { pagoRepositorio.deshacerPagoRapido(p) }.onSuccess { mensaje.value = "Pago deshecho" } }
+    }
 
     fun cambiarPestana(i: Int) { estadoGuardado[CLAVE_PESTANA] = i }
     fun cambiarMes(m: YearMonth) { estadoGuardado[CLAVE_MES] = m.toString() }
@@ -152,6 +170,8 @@ fun MovimientosScreen(
     val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(mensaje) { mensaje?.let { snackbar.showSnackbar(it); viewModel.mensaje.value = null } }
+    val pagoRapido by viewModel.pagoRapido.collectAsStateWithLifecycle()
+    AvisoPagoRapido(pagoRapido, snackbar, viewModel::deshacerPago) { viewModel.pagoRapido.value = null }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -203,7 +223,7 @@ private fun ListaGastos(viewModel: MovimientosViewModel, onAbrir: (Long) -> Unit
                 FichaFiltro("Todos", filtro == null, { viewModel.filtroGasto.value = null })
                 listOf(EstadoCompromiso.PENDIENTE, EstadoCompromiso.PARCIAL, EstadoCompromiso.VENCIDO, EstadoCompromiso.PAGADO).forEach { e ->
                     val n = datos.count { it.estado == e }
-                    FichaFiltro(if (e == EstadoCompromiso.PARCIAL) "Parcial ($n)" else "${e.etiqueta} ($n)", filtro == e, { viewModel.filtroGasto.value = e })
+                    FichaFiltro(if (e == EstadoCompromiso.PARCIAL) "Con abono ($n)" else "${e.etiqueta} ($n)", filtro == e, { viewModel.filtroGasto.value = e })
                 }
             }
         }
@@ -220,7 +240,7 @@ private fun ListaGastos(viewModel: MovimientosViewModel, onAbrir: (Long) -> Unit
             item {
                 TarjetaLControl(Modifier.fillMaxWidth(), relleno = Espaciado.s) {
                     visibles.forEachIndexed { i, g ->
-                        FilaCompromiso(g, onClick = { onAbrir(g.id) })
+                        FilaCompromiso(g, onClick = { onAbrir(g.id) }, onPagar = { viewModel.pagar(g.id) })
                         if (i < visibles.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
@@ -264,9 +284,11 @@ private fun ListaIngresos(viewModel: MovimientosViewModel, onAbrir: (Long) -> Un
             item {
                 TarjetaLControl(Modifier.fillMaxWidth(), relleno = Espaciado.s) {
                     visibles.forEachIndexed { i, ing ->
-                        FilaIngreso(ing, onClick = {
-                            if (ing.estado == EstadoIngreso.ESPERADO) viewModel.abrirConfirmacion(ing) else onAbrir(ing.id)
-                        })
+                        FilaIngreso(
+                            ing,
+                            onClick = { onAbrir(ing.id) },
+                            onConfirmar = if (ing.estado == EstadoIngreso.ESPERADO) ({ viewModel.abrirConfirmacion(ing) }) else null,
+                        )
                         if (i < visibles.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
@@ -274,7 +296,7 @@ private fun ListaIngresos(viewModel: MovimientosViewModel, onAbrir: (Long) -> Un
             if (visibles.any { it.estado == EstadoIngreso.ESPERADO }) {
                 item {
                     Text(
-                        "Toca un ingreso esperado para confirmarlo cuando lo recibas. Solo los recibidos cuentan en tu balance.",
+                        "Toca ✓ para confirmar un ingreso esperado cuando lo recibas, o tócalo para editarlo o eliminarlo. Solo los recibidos cuentan en tu balance.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
